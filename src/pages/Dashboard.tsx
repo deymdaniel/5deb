@@ -1,0 +1,238 @@
+import { Link } from 'react-router-dom'
+import { TrendingUp, Target, Database, Coins, Archive, Clock, Store, Printer, AlertCircle } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { DEFAULT_GOAL } from '../lib/branches'
+import { getDeliveriesTodayByBranch, getOrdersToday, getOrders, updateOrderStatus, updateOrderPaymentType, type OrderStatus, type PaymentType } from '../lib/orders'
+import { useAuth } from '../context/AuthContext'
+import { useBranch } from '../context/BranchContext'
+import { seedOrders } from '../lib/seed'
+
+const Dashboard = () => {
+  const { user } = useAuth()
+  const { branch } = useBranch()
+  const goal = DEFAULT_GOAL
+  const deliveryByBranch = getDeliveriesTodayByBranch()
+  
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // Calculate Today's Money
+  const todayOrders = getOrdersToday()
+  const totalEarned = todayOrders.reduce((sum, o) => sum + o.total, 0)
+  const totalTanks = todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0)
+
+  // Active Orders for this user
+  const activeOrders = useMemo(() => {
+    let all = getOrders()
+    if (user?.role !== 'admin') {
+      all = all.filter(o => o.branchId === branch.id)
+    }
+    // Only show pending or unpaid (credit) orders
+    return all.filter(o => o.status === 'pending' || o.paymentType === 'credit').sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  }, [user, branch.id, refreshKey])
+
+  const pendingOrders = activeOrders.filter(o => o.status === 'pending')
+  const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
+
+  const handleStatusChange = (id: string, newStatus: OrderStatus) => {
+    updateOrderStatus(id, newStatus)
+    setRefreshKey(k => k + 1)
+  }
+
+  const handlePaymentChange = (id: string, newType: PaymentType) => {
+    updateOrderPaymentType(id, newType)
+    setRefreshKey(k => k + 1)
+  }
+
+  const OrderCard = ({ o }: { o: any }) => (
+    <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-colors ${o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'}`}>
+      
+      {/* Header */}
+      <div className="p-4 border-b border-slate-100 flex justify-between items-start bg-white">
+        <div>
+          <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
+          <div className="flex items-center gap-3 text-xs font-semibold text-blue-600 mt-1.5">
+            <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
+            <span className="flex items-center gap-1 text-slate-400"><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          <div className="font-black text-xl text-slate-800">₱{o.total}</div>
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">{o.orderType}</div>
+        </div>
+      </div>
+
+      {/* Items */}
+      <div className="p-4 bg-slate-50/50 space-y-2">
+        {o.items.map((item: any) => (
+          <div key={item.productId} className="flex justify-between text-sm">
+            <span className="text-slate-600 font-medium">{item.qty}x {item.productName}</span>
+            <span className="text-slate-800 font-semibold">₱{item.lineTotal}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Controls */}
+      <div className="p-4 border-t border-slate-100 bg-white">
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Status</label>
+            <select 
+              className="w-full text-xs font-bold bg-slate-100 text-slate-700 border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer"
+              value={o.status}
+              onChange={(e) => handleStatusChange(o.id, e.target.value as OrderStatus)}
+            >
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Payment</label>
+            <select 
+              className={`w-full text-xs font-bold border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer ${o.paymentType === 'credit' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'}`}
+              value={o.paymentType}
+              onChange={(e) => handlePaymentChange(o.id, e.target.value as PaymentType)}
+            >
+              <option value="cash">CASH</option>
+              <option value="gcash">GCASH</option>
+              <option value="credit">CREDIT</option>
+            </select>
+          </div>
+        </div>
+        
+        {o.paymentType === 'gcash' && o.gcashRef && (
+          <div className="text-xs font-semibold text-slate-500 mb-4 bg-slate-50 p-2.5 rounded-lg truncate border border-slate-100">
+            Ref: {o.gcashRef}
+          </div>
+        )}
+
+        <Link 
+          to={`/receipt/${o.id}`}
+          className="w-full py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
+        >
+          <Printer size={16} /> Print Receipt
+        </Link>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-2 gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Welcome back, {user?.name.split(' ')[0]} 👋</h1>
+          <p className="text-slate-500 font-medium">Here's the delivery quota for today across all branches.</p>
+        </div>
+        
+        {user?.role === 'admin' && (
+          <button 
+            onClick={seedOrders}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors font-medium text-sm w-fit"
+          >
+            <Database size={16} />
+            Seed Mock Data
+          </button>
+        )}
+      </div>
+
+      {/* Active Workflows */}
+      {(pendingOrders.length > 0 || unpaidOrders.length > 0) && (
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <AlertCircle className="text-blue-500" size={20} /> Action Required
+          </h2>
+          
+          <div className="space-y-6">
+            {pendingOrders.length > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  Pending Deliveries / Pickups ({pendingOrders.length})
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {pendingOrders.map(o => <OrderCard key={o.id} o={o} />)}
+                </div>
+              </div>
+            )}
+
+            {unpaidOrders.length > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  Unpaid Accounts ({unpaidOrders.length})
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {unpaidOrders.map(o => <OrderCard key={o.id} o={o} />)}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {user?.role === 'admin' && (
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mt-6">
+          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <Coins className="text-amber-500" size={20} /> Today's Financial Summary
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+              <div className="text-slate-500 font-bold uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1">
+                <Archive size={12} /> Tanks Sold Today
+              </div>
+              <div className="text-2xl font-black text-slate-800">{totalTanks}</div>
+            </div>
+            
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+              <div className="text-slate-500 font-bold uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1">
+                <TrendingUp size={12} /> Gross Earnings
+              </div>
+              <div className="text-2xl font-black text-emerald-600">₱{totalEarned.toLocaleString()}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {deliveryByBranch.map((entry) => {
+          const pct = Math.min(100, Math.round((entry.count / goal) * 100))
+          // Different colors based on progress
+          let colorClass = 'bg-blue-accent'
+          let fillClass = 'bg-blue-500'
+          if (pct >= 100) { colorClass = 'bg-emerald-50'; fillClass = 'bg-emerald-500' }
+          else if (pct >= 50) { colorClass = 'bg-amber-50'; fillClass = 'bg-amber-500' }
+          else { colorClass = 'bg-red-50'; fillClass = 'bg-red-500' }
+
+          return (
+            <div key={entry.branch.id} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className={`w-3 h-3 rounded-full ${entry.branch.color}`} />
+                  <div className="font-bold text-slate-800">{entry.branch.name}</div>
+                </div>
+                <div className={`px-2 py-1 rounded-md text-xs font-bold ${colorClass} ${fillClass.replace('bg-', 'text-')}`}>
+                  {pct}%
+                </div>
+              </div>
+              
+              <div className="mb-2 flex items-end justify-between">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-3xl font-black text-slate-800 leading-none">{entry.count}</span>
+                  <span className="text-sm font-semibold text-slate-400">/ {goal} items</span>
+                </div>
+              </div>
+              
+              <div className="w-full bg-slate-100 rounded-full h-2 mb-2 overflow-hidden">
+                <div className={`h-2 rounded-full ${fillClass} transition-all duration-500`} style={{ width: `${pct}%` }} />
+              </div>
+              <p className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 uppercase tracking-wider">
+                <Target size={12} /> Excludes Pickups
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+    </div>
+  )
+}
+
+export default Dashboard

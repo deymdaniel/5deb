@@ -1,0 +1,109 @@
+import { useParams, Link } from 'react-router-dom'
+import { getOrderById } from '../lib/orders'
+import { Printer, AlertCircle, ArrowLeft } from 'lucide-react'
+
+const ReceiptPrint = () => {
+  const { orderId } = useParams<{ orderId: string }>()
+  const order = orderId ? getOrderById(orderId) : null
+
+  const handlePrint = () => {
+    window.print()
+  }
+
+  if (!order) {
+    return (
+      <div className="max-w-2xl mx-auto text-center mt-10 print:hidden">
+        <div className="bg-amber-50 text-amber-800 p-8 rounded-2xl flex flex-col items-center">
+          <AlertCircle size={48} className="mb-4 opacity-50" />
+          <h2 className="text-2xl font-bold mb-2">Order Not Found</h2>
+          <p className="font-medium opacity-80 mb-4">Please return to the order history and select an order to print.</p>
+          <Link to="/history" className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2">
+            <ArrowLeft size={20} /> Back to History
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <div className="mb-6 print:hidden flex flex-col sm:flex-row justify-between items-center gap-4">
+         <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Thermal Receipt</h1>
+          <p className="text-slate-500 font-medium">Ready to print for 80mm thermal printers.</p>
+         </div>
+         <div className="flex gap-2">
+           <Link to="/history" className="px-5 py-3 hover:bg-slate-100 font-bold rounded-xl text-slate-500 transition-colors flex items-center gap-2">
+             <ArrowLeft size={20} /> History
+           </Link>
+           <button 
+            onClick={handlePrint} 
+            className="w-full sm:w-auto px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-transform active:scale-95 flex items-center justify-center gap-2"
+          >
+            <Printer size={20} /> Print Receipt
+          </button>
+         </div>
+      </div>
+
+      {/* 80mm Print Container */}
+      <div className="bg-white p-6 shadow-sm border border-slate-100 rounded-2xl flex justify-center print:p-0 print:border-none print:shadow-none print:bg-transparent">
+        <div 
+          className="font-mono text-black print:m-0 print:absolute print:top-0 print:left-0" 
+          style={{ width: '302px', fontSize: '14px', lineHeight: '1.4' }}
+        >
+          <div className="text-center mb-4">
+            <h2 className="font-bold text-[20px] uppercase tracking-widest">5DEB MARKETING</h2>
+            <div className="text-[12px] mt-1 space-y-0.5">
+              <div>Telephone number : 87136562 / 89852690</div>
+              <div>CP No. 09297805490</div>
+              <div>{new Date(order.createdAtISO).toLocaleString()}</div>
+              <div>ID: {order.id.slice(0, 8)}</div>
+            </div>
+          </div>
+          
+          <div className="border-t border-dashed border-black py-2 mb-2 space-y-1">
+            <div className="font-bold uppercase">Customer Info</div>
+            <div>{order.customerName}</div>
+            {order.customerPhone && <div>{order.customerPhone}</div>}
+            <div className="whitespace-pre-wrap">{order.customerAddress}</div>
+          </div>
+          
+          <div className="border-t border-dashed border-black py-2 mb-2">
+            <div className="font-bold uppercase mb-1">Order Items</div>
+            {order.items.map((item) => (
+              <div key={`${item.productId}-${item.qty}`} className="flex justify-between items-start mb-1">
+                <div className="flex-1 pr-2">
+                  <div>{item.productName}</div>
+                  <div className="text-[10px]">{item.qty} x ₱{item.unitPriceSnapshot}</div>
+                </div>
+                <div className="font-bold">₱{item.lineTotal}</div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="border-t-2 border-black pt-2 mb-4">
+             <div className="flex justify-between items-center font-bold text-[14px]">
+               <span>TOTAL</span>
+               <span>₱{order.total}</span>
+             </div>
+             <div className="flex justify-between items-center text-[10px] mt-1">
+               <span className="uppercase">Payment</span>
+               <span className="uppercase">{order.paymentType}</span>
+             </div>
+             <div className="flex justify-between items-center text-[10px] mt-0.5">
+               <span className="uppercase">Type</span>
+               <span className="uppercase">{order.orderType}</span>
+             </div>
+          </div>
+
+          <div className="text-center text-[10px] pb-10">
+            <div>Thank you for your trust!</div>
+            <div>--- END ---</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default ReceiptPrint

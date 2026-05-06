@@ -1,0 +1,41 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BranchProvider } from './context/BranchContext'
+import { AuthProvider } from './context/AuthContext'
+import ProtectedRoute from './components/ProtectedRoute'
+import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
+import OrderEntry from './pages/OrderEntry'
+import CustomerSearch from './pages/CustomerSearch'
+import OrderHistory from './pages/OrderHistory'
+import ReceiptPrint from './pages/ReceiptPrint'
+import PriceSettings from './pages/PriceSettings'
+import Login from './pages/Login'
+
+function AppInner() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<ProtectedRoute page="dashboard"><Dashboard /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute page="dashboard"><Dashboard /></ProtectedRoute>} />
+        <Route path="/order" element={<ProtectedRoute page="order"><OrderEntry /></ProtectedRoute>} />
+        <Route path="/customers" element={<ProtectedRoute page="customers"><CustomerSearch /></ProtectedRoute>} />
+        <Route path="/history" element={<ProtectedRoute page="history"><OrderHistory /></ProtectedRoute>} />
+        <Route path="/receipt/:orderId" element={<ProtectedRoute page="receipt"><ReceiptPrint /></ProtectedRoute>} />
+        <Route path="/prices" element={<ProtectedRoute page="prices"><PriceSettings /></ProtectedRoute>} />
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </Layout>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <BranchProvider>
+          <AppInner />
+        </BranchProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

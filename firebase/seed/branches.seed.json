@@ -1,0 +1,25 @@
+{
+  "branches": [
+    {
+      "id": "bahay",
+      "name": "Bahay",
+      "isActive": true,
+      "quotaGoal": 30,
+      "color": "#ef4444"
+    },
+    {
+      "id": "pasig-line",
+      "name": "Pasig Line",
+      "isActive": true,
+      "quotaGoal": 30,
+      "color": "#eab308"
+    },
+    {
+      "id": "project-4",
+      "name": "Project 4",
+      "isActive": true,
+      "quotaGoal": 30,
+      "color": "#10b981"
+    }
+  ]
+}
