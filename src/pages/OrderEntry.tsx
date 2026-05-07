@@ -59,28 +59,33 @@ const OrderEntry = () => {
       return
     }
 
-    const newOrderId = await createOrder({
-      branchId: branch.id,
-      branchName: branch.name,
-      customerName: customerName.trim(),
-      customerAddress: customerAddress.trim(),
-      customerPhone: customerPhone.trim(),
-      orderType,
-      paymentType,
-      gcashRef: paymentType === 'gcash' ? gcashRef.trim() : undefined,
-      items: normalizedItems,
-      total,
-    })
+    try {
+      const newOrderId = await createOrder({
+        branchId: branch.id,
+        branchName: branch.name,
+        customerName: customerName.trim(),
+        customerAddress: customerAddress.trim(),
+        customerPhone: customerPhone.trim(),
+        orderType,
+        paymentType,
+        gcashRef: paymentType === 'gcash' ? gcashRef.trim() : undefined,
+        items: normalizedItems,
+        total,
+      })
 
-    // Reset state just in case, though we navigate away
-    setCustomerName('')
-    setCustomerAddress('')
-    setCustomerPhone('')
-    setItems([{ productId: '11kg', qty: 1 }])
-    setGcashRef('')
+      // Reset state just in case, though we navigate away
+      setCustomerName('')
+      setCustomerAddress('')
+      setCustomerPhone('')
+      setItems([{ productId: '11kg', qty: 1 }])
+      setGcashRef('')
 
-    // Immediately redirect to print receipt
-    navigate(`/receipt/${newOrderId}`)
+      // Immediately redirect to print receipt
+      navigate(`/receipt/${newOrderId}`)
+    } catch (error: any) {
+      console.error('Failed to create order:', error)
+      alert(`Failed to save order: ${error.message || 'Unknown error'}. Check console for details.`)
+    }
   }
 
   return (
