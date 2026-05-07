@@ -44,6 +44,7 @@ const OrderHistory = () => {
     }
   }, [grouped])
 
+  const handleStatusChange = (id: string, newStatus: OrderStatus) => {
     updateOrderStatus(id, newStatus)
   }
 
@@ -59,6 +60,7 @@ const OrderHistory = () => {
     })
   }
 
+  const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
   }
 
