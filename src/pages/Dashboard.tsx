@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { TrendingUp, Target, Database, Coins, Archive, Clock, Store, Printer, AlertCircle } from 'lucide-react'
-import { useState, useMemo } from 'react'
+import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle } from 'lucide-react'
+import { useMemo } from 'react'
 import { DEFAULT_GOAL } from '../lib/branches'
 import { useOrders, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { useAuth } from '../context/AuthContext'
