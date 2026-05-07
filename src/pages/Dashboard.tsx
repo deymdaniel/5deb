@@ -96,12 +96,6 @@ const Dashboard = () => {
             </select>
           </div>
         </div>
-        
-        {o.paymentType === 'gcash' && o.gcashRef && (
-          <div className="text-xs font-semibold text-slate-500 mb-4 bg-slate-50 p-2.5 rounded-lg truncate border border-slate-100">
-            Ref: {o.gcashRef}
-          </div>
-        )}
 
         <Link 
           to={`/receipt/${o.id}`}

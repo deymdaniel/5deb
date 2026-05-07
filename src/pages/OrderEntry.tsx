@@ -13,7 +13,6 @@ const OrderEntry = () => {
   
   const [orderType, setOrderType] = useState<'delivery' | 'pickup'>('delivery')
   const [paymentType, setPaymentType] = useState<'cash' | 'gcash' | 'credit'>('cash')
-  const [gcashRef, setGcashRef] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -54,11 +53,6 @@ const OrderEntry = () => {
       return
     }
 
-    if (paymentType === 'gcash' && !gcashRef.trim()) {
-      alert('Please enter the GCash Reference Number.')
-      return
-    }
-
     try {
       const newOrderId = await createOrder({
         branchId: branch.id,
@@ -68,7 +62,6 @@ const OrderEntry = () => {
         customerPhone: customerPhone.trim(),
         orderType,
         paymentType,
-        gcashRef: paymentType === 'gcash' ? gcashRef.trim() : undefined,
         items: normalizedItems,
         total,
       })
@@ -78,7 +71,6 @@ const OrderEntry = () => {
       setCustomerAddress('')
       setCustomerPhone('')
       setItems([{ productId: '11kg', qty: 1 }])
-      setGcashRef('')
 
       // Immediately redirect to print receipt
       navigate(`/receipt/${newOrderId}`)
@@ -287,18 +279,7 @@ const OrderEntry = () => {
               </div>
             </div>
 
-            {paymentType === 'gcash' && (
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">GCash Ref No.</label>
-                <input 
-                  type="text"
-                  placeholder="e.g. 100239482..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium focus:ring-2 focus:ring-blue-500 outline-none"
-                  value={gcashRef}
-                  onChange={(e) => setGcashRef(e.target.value)}
-                />
-              </div>
-            )}
+
 
             <div className="pt-4 border-t border-slate-100">
               <div className="text-slate-500 font-medium mb-1">Total to Collect</div>

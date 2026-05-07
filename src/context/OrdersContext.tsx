@@ -24,7 +24,6 @@ export type OrderRecord = {
   customerPhone: string
   orderType: OrderType
   paymentType: PaymentType
-  gcashRef?: string
   status: OrderStatus
   items: OrderItem[]
   total: number
