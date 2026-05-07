@@ -64,6 +64,8 @@ Create `.env` from `.env.example` and fill Firebase keys:
 cp .env.example .env
 ```
 
+For GitHub Actions / Firebase Hosting deploys, add the same `VITE_FIREBASE_*` values as repository secrets so the production build can inline them at build time.
+
 ## Notes
 
 - Data persistence for orders/customers currently uses localStorage for quick iteration.
