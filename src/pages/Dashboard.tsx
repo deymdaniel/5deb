@@ -2,18 +2,17 @@ import { Link } from 'react-router-dom'
 import { TrendingUp, Target, Database, Coins, Archive, Clock, Store, Printer, AlertCircle } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { DEFAULT_GOAL } from '../lib/branches'
-import { getDeliveriesTodayByBranch, getOrdersToday, getOrders, updateOrderStatus, updateOrderPaymentType, type OrderStatus, type PaymentType } from '../lib/orders'
+import { useOrders, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
-import { seedOrders } from '../lib/seed'
+
 
 const Dashboard = () => {
   const { user } = useAuth()
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
+  const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
   const deliveryByBranch = getDeliveriesTodayByBranch()
-  
-  const [refreshKey, setRefreshKey] = useState(0)
 
   // Calculate Today's Money
   const todayOrders = getOrdersToday()
@@ -22,25 +21,23 @@ const Dashboard = () => {
 
   // Active Orders for this user
   const activeOrders = useMemo(() => {
-    let all = getOrders()
+    let all = orders
     if (user?.role !== 'admin') {
       all = all.filter(o => o.branchId === branch.id)
     }
     // Only show pending or unpaid (credit) orders
     return all.filter(o => o.status === 'pending' || o.paymentType === 'credit').sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [user, branch.id, refreshKey])
+  }, [user, branch.id, orders])
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
   const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
 
   const handleStatusChange = (id: string, newStatus: OrderStatus) => {
     updateOrderStatus(id, newStatus)
-    setRefreshKey(k => k + 1)
   }
 
   const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
-    setRefreshKey(k => k + 1)
   }
 
   const OrderCard = ({ o }: { o: any }) => (
@@ -124,15 +121,7 @@ const Dashboard = () => {
           <p className="text-slate-500 font-medium">Here's the delivery quota for today across all branches.</p>
         </div>
         
-        {user?.role === 'admin' && (
-          <button 
-            onClick={seedOrders}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors font-medium text-sm w-fit"
-          >
-            <Database size={16} />
-            Seed Mock Data
-          </button>
-        )}
+
       </div>
 
       {/* Active Workflows */}

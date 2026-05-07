@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Search, User, MapPin, Phone, History } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
-import { searchCustomers } from '../lib/orders'
+import { useOrders } from '../context/OrdersContext'
 
 const CustomerSearch = () => {
   const { branch } = useBranch()
   const [query, setQuery] = useState('')
+  const { searchCustomers } = useOrders()
   const results = searchCustomers(query) // Only search currently globally. Let's keep it simple.
 
   return (

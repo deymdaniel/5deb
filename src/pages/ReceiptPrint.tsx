@@ -1,9 +1,10 @@
 import { useParams, Link } from 'react-router-dom'
-import { getOrderById } from '../lib/orders'
+import { useOrders } from '../context/OrdersContext'
 import { Printer, AlertCircle, ArrowLeft } from 'lucide-react'
 
 const ReceiptPrint = () => {
   const { orderId } = useParams<{ orderId: string }>()
+  const { getOrderById } = useOrders()
   const order = orderId ? getOrderById(orderId) : null
 
   const handlePrint = () => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Printer, Calendar, Clock, MessageSquare, Store, ChevronDown, ChevronUp } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
-import { getOrdersByBranch, getOrders, updateOrderStatus, updateOrderPaymentType, type OrderRecord, type OrderStatus, type PaymentType } from '../lib/orders'
+import { useOrders, type OrderRecord, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { BRANCHES } from '../lib/branches'
 import { useAuth } from '../context/AuthContext'
 
@@ -10,15 +10,15 @@ const OrderHistory = () => {
   const { branch } = useBranch()
   const { user } = useAuth()
   const [filterBranchId, setFilterBranchId] = useState<string>(user?.role === 'admin' ? 'all' : branch.id)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const { orders: allOrders, getOrdersByBranch, updateOrderStatus, updateOrderPaymentType } = useOrders()
   const [daysToShow, setDaysToShow] = useState(7) // Load 7 days by default now that they are collapsed
   const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set()) // Empty set means all collapsed by default
 
   const orders = useMemo(() => {
-    let all = filterBranchId === 'all' ? getOrders() : getOrdersByBranch(filterBranchId)
+    let all = filterBranchId === 'all' ? allOrders : getOrdersByBranch(filterBranchId)
     // Filter out active orders (pending or unpaid) since they live on the dashboard
     return all.filter(o => o.status === 'cancelled' || (o.status === 'completed' && o.paymentType !== 'credit'))
-  }, [filterBranchId, branch.id, refreshKey])
+  }, [filterBranchId, branch.id, allOrders, getOrdersByBranch])
 
   const grouped = useMemo(() => {
     const map = new Map<string, OrderRecord[]>()
@@ -44,9 +44,7 @@ const OrderHistory = () => {
     }
   }, [grouped])
 
-  const handleStatusChange = (id: string, newStatus: OrderStatus) => {
     updateOrderStatus(id, newStatus)
-    setRefreshKey(k => k + 1)
   }
 
   const toggleDate = (dateStr: string) => {
@@ -61,9 +59,7 @@ const OrderHistory = () => {
     })
   }
 
-  const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
-    setRefreshKey(k => k + 1)
   }
 
   const groupedArray = Array.from(grouped.entries())

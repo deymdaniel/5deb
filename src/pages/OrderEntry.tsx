@@ -2,12 +2,13 @@ import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
-import { createOrder, searchCustomers } from '../lib/orders'
+import { useOrders } from '../context/OrdersContext'
 import { DEFAULT_PRODUCTS, getPricesForBranch } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
   const branchPrices = getPricesForBranch(branch.id)
+  const { createOrder, searchCustomers } = useOrders()
   const navigate = useNavigate()
   
   const [orderType, setOrderType] = useState<'delivery' | 'pickup'>('delivery')
@@ -32,7 +33,7 @@ const OrderEntry = () => {
     return acc + currentPrice * it.qty
   }, 0)
 
-  const saveOrder = () => {
+  const saveOrder = async () => {
     const normalizedItems = items
       .map((it) => {
         const p = DEFAULT_PRODUCTS.find((d) => d.id === it.productId)
@@ -58,7 +59,7 @@ const OrderEntry = () => {
       return
     }
 
-    const newOrder = createOrder({
+    const newOrderId = await createOrder({
       branchId: branch.id,
       branchName: branch.name,
       customerName: customerName.trim(),
@@ -79,7 +80,7 @@ const OrderEntry = () => {
     setGcashRef('')
 
     // Immediately redirect to print receipt
-    navigate(`/receipt/${newOrder.id}`)
+    navigate(`/receipt/${newOrderId}`)
   }
 
   return (
