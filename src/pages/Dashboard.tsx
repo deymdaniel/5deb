@@ -13,10 +13,10 @@ const Dashboard = () => {
   const goal = DEFAULT_GOAL
   const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
 
-  const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [orders])
+  const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
   // Calculate Today's Money
-  const todayOrders = useMemo(() => getOrdersToday(), [orders])
+  const todayOrders = useMemo(() => getOrdersToday(), [getOrdersToday])
   const totalEarned = useMemo(() => todayOrders.reduce((sum, o) => sum + o.total, 0), [todayOrders])
   const totalTanks = useMemo(() => todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayOrders])
 

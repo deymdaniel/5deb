@@ -1,8 +1,5 @@
 import { BRANCHES } from './branches'
 
-// Use localStorage to mock Firestore price persistence
-const PRICES_KEY = 'lpg-prices'
-
 export const DEFAULT_PRODUCTS = [
   { id: '11kg', name: '11kg Standard', basePrice: 800 },
   { id: '5kg', name: '5kg Half', basePrice: 450 },
@@ -11,11 +8,8 @@ export const DEFAULT_PRODUCTS = [
 
 export type BranchPrices = Record<string, number>
 
-export const getPrices = (): Record<string, BranchPrices> => {
-  const raw = localStorage.getItem(PRICES_KEY)
-  if (raw) return JSON.parse(raw)
-  
-  // Initialize with defaults if none exists
+// Build a default price map for initialization
+const buildDefaultPrices = (): Record<string, BranchPrices> => {
   const initial: Record<string, BranchPrices> = {}
   BRANCHES.forEach(b => {
     initial[b.id] = {}
@@ -26,14 +20,9 @@ export const getPrices = (): Record<string, BranchPrices> => {
   return initial
 }
 
-export const getPricesForBranch = (branchId: string): BranchPrices => {
-  const all = getPrices()
-  return all[branchId] || {}
-}
+export const DEFAULT_PRICES = buildDefaultPrices()
 
-export const updatePrice = (branchId: string, productId: string, newPrice: number) => {
-  const all = getPrices()
-  if (!all[branchId]) all[branchId] = {}
-  all[branchId][productId] = newPrice
-  localStorage.setItem(PRICES_KEY, JSON.stringify(all))
+export const getPricesForBranch = (branchId: string, livePrices?: Record<string, BranchPrices>): BranchPrices => {
+  if (livePrices && livePrices[branchId]) return livePrices[branchId]
+  return DEFAULT_PRICES[branchId] || {}
 }

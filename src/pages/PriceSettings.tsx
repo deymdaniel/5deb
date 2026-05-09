@@ -1,20 +1,17 @@
 import { useState } from 'react'
 import { Save, Tag, AlertCircle } from 'lucide-react'
 import { BRANCHES } from '../lib/branches'
-import { getPrices, updatePrice, DEFAULT_PRODUCTS } from '../lib/prices'
+import { DEFAULT_PRODUCTS } from '../lib/prices'
+import { usePrices } from '../context/PricesContext'
 
 const PriceSettings = () => {
-  const [prices, setPrices] = useState(getPrices())
+  const { prices, updatePrice } = usePrices()
   const [isSaved, setIsSaved] = useState(false)
 
   const handlePriceChange = (branchId: string, productId: string, value: string) => {
     const newPrice = Number(value)
     if (isNaN(newPrice) || newPrice < 0) return
     setIsSaved(false)
-    const next = { ...prices }
-    if (!next[branchId]) next[branchId] = {}
-    next[branchId][productId] = newPrice
-    setPrices(next)
     updatePrice(branchId, productId, newPrice)
   }
 
@@ -28,7 +25,7 @@ const PriceSettings = () => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Price Settings</h1>
-          <p className="text-slate-500 font-medium">Configure product prices per branch. Auto-saves locally.</p>
+          <p className="text-slate-500 font-medium">Configure product prices per branch. Changes sync to all devices in real-time.</p>
         </div>
         <button 
           onClick={handleSave}

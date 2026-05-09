@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import { collection, onSnapshot, doc, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { BRANCHES } from '../lib/branches'
@@ -60,7 +60,7 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => unsubscribe()
   }, [])
 
-  const createOrder = async (orderData: Omit<OrderRecord, 'id' | 'createdAtISO' | 'status'>) => {
+  const createOrder = useCallback(async (orderData: Omit<OrderRecord, 'id' | 'createdAtISO' | 'status'>) => {
     const id = crypto.randomUUID()
     const newOrder: OrderRecord = {
       ...orderData,
@@ -70,34 +70,34 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     await setDoc(doc(db, 'orders', id), newOrder)
     return id
-  }
+  }, [])
 
-  const updateOrderStatus = async (id: string, status: OrderStatus) => {
+  const updateOrderStatus = useCallback(async (id: string, status: OrderStatus) => {
     await updateDoc(doc(db, 'orders', id), { status })
-  }
+  }, [])
 
-  const updateOrderPaymentType = async (id: string, paymentType: PaymentType) => {
+  const updateOrderPaymentType = useCallback(async (id: string, paymentType: PaymentType) => {
     await updateDoc(doc(db, 'orders', id), { paymentType })
-  }
+  }, [])
 
-  const getOrdersToday = () => {
+  const getOrdersToday = useCallback(() => {
     const today = new Date().toISOString().slice(0, 10)
     return orders.filter((o) => o.createdAtISO.slice(0, 10) === today)
-  }
+  }, [orders])
 
-  const getDeliveriesTodayByBranch = () => {
+  const getDeliveriesTodayByBranch = useCallback(() => {
     const todayOrders = getOrdersToday()
     return BRANCHES.map((b) => {
       const count = todayOrders.filter((o) => o.branchId === b.id && o.orderType === 'delivery' && o.status !== 'cancelled').length
       return { branch: b, count }
     })
-  }
+  }, [getOrdersToday])
 
-  const getOrdersByBranch = (branchId: string) => orders.filter((o) => o.branchId === branchId)
+  const getOrdersByBranch = useCallback((branchId: string) => orders.filter((o) => o.branchId === branchId), [orders])
   
-  const getOrderById = (id: string) => orders.find((o) => o.id === id) || null
+  const getOrderById = useCallback((id: string) => orders.find((o) => o.id === id) || null, [orders])
 
-  const searchCustomers = (query: string) => {
+  const searchCustomers = useCallback((query: string) => {
     const q = query.trim().toLowerCase()
     const byKey = new Map<string, OrderRecord[]>()
   
@@ -119,20 +119,22 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       })
       .filter((c) => !q || c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q))
-  }
+  }, [orders])
+
+  const value = useMemo(() => ({
+    orders,
+    createOrder,
+    updateOrderStatus,
+    updateOrderPaymentType,
+    getOrdersToday,
+    getDeliveriesTodayByBranch,
+    getOrdersByBranch,
+    getOrderById,
+    searchCustomers
+  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById, searchCustomers])
 
   return (
-    <OrdersContext.Provider value={{
-      orders,
-      createOrder,
-      updateOrderStatus,
-      updateOrderPaymentType,
-      getOrdersToday,
-      getDeliveriesTodayByBranch,
-      getOrdersByBranch,
-      getOrderById,
-      searchCustomers
-    }}>
+    <OrdersContext.Provider value={value}>
       {children}
     </OrdersContext.Provider>
   )

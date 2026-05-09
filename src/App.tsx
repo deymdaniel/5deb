@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { BranchProvider } from './context/BranchContext'
 import { AuthProvider } from './context/AuthContext'
 import { OrdersProvider } from './context/OrdersContext'
+import { PricesProvider } from './context/PricesContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -35,7 +36,9 @@ export default function App() {
       <AuthProvider>
         <BranchProvider>
           <OrdersProvider>
-            <AppInner />
+            <PricesProvider>
+              <AppInner />
+            </PricesProvider>
           </OrdersProvider>
         </BranchProvider>
       </AuthProvider>

@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
-import { DEFAULT_PRODUCTS, getPricesForBranch } from '../lib/prices'
+import { usePrices } from '../context/PricesContext'
+import { DEFAULT_PRODUCTS } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
-  const branchPrices = getPricesForBranch(branch.id)
+  const { prices } = usePrices()
+  const branchPrices = prices[branch.id] || {}
   const { createOrder, searchCustomers } = useOrders()
   const navigate = useNavigate()
   
