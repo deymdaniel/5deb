@@ -68,16 +68,16 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       status: 'pending',
       createdAtISO: new Date().toISOString(),
     }
-    setDoc(doc(db, 'orders', id), newOrder).catch(err => console.error("Failed to save order:", err))
+    await setDoc(doc(db, 'orders', id), newOrder)
     return id
   }
 
   const updateOrderStatus = async (id: string, status: OrderStatus) => {
-    updateDoc(doc(db, 'orders', id), { status }).catch(err => console.error("Failed to update status:", err))
+    await updateDoc(doc(db, 'orders', id), { status })
   }
 
   const updateOrderPaymentType = async (id: string, paymentType: PaymentType) => {
-    updateDoc(doc(db, 'orders', id), { paymentType }).catch(err => console.error("Failed to update payment type:", err))
+    await updateDoc(doc(db, 'orders', id), { paymentType })
   }
 
   const getOrdersToday = () => {

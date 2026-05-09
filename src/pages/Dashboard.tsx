@@ -12,22 +12,23 @@ const Dashboard = () => {
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
   const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
-  const deliveryByBranch = getDeliveriesTodayByBranch()
+
+  const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [orders])
 
   // Calculate Today's Money
-  const todayOrders = getOrdersToday()
-  const totalEarned = todayOrders.reduce((sum, o) => sum + o.total, 0)
-  const totalTanks = todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0)
+  const todayOrders = useMemo(() => getOrdersToday(), [orders])
+  const totalEarned = useMemo(() => todayOrders.reduce((sum, o) => sum + o.total, 0), [todayOrders])
+  const totalTanks = useMemo(() => todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayOrders])
 
   // Active Orders for this user
-  let activeOrders = orders
-  if (user?.role !== 'admin') {
-    activeOrders = activeOrders.filter(o => o.branchId === branch.id)
-  }
-  // Only show pending or unpaid (credit) orders
-  activeOrders = activeOrders
-    .filter(o => o.status === 'pending' || o.paymentType === 'credit')
-    .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  const activeOrders = useMemo(() => {
+    let all = orders
+    if (user?.role !== 'admin') {
+      all = all.filter(o => o.branchId === branch.id)
+    }
+    // Only show pending or unpaid (credit) orders
+    return all.filter(o => o.status === 'pending' || o.paymentType === 'credit').sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  }, [user, branch.id, orders])
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
   const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
