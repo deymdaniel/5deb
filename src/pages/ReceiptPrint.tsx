@@ -1,14 +1,47 @@
 import { useParams, Link } from 'react-router-dom'
-import { useOrders } from '../context/OrdersContext'
-import { Printer, AlertCircle, ArrowLeft } from 'lucide-react'
+import { useOrders, type OrderRecord } from '../context/OrdersContext'
+import { Printer, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../lib/firebase'
 
 const ReceiptPrint = () => {
   const { orderId } = useParams<{ orderId: string }>()
   const { getOrderById } = useOrders()
-  const order = orderId ? getOrderById(orderId) : null
+  const [localOrder, setLocalOrder] = useState<OrderRecord | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const contextOrder = orderId ? getOrderById(orderId) : null
+  const order = contextOrder || localOrder
+
+  useEffect(() => {
+    if (orderId && !contextOrder && !localOrder && !loading) {
+      setLoading(true)
+      getDoc(doc(db, 'orders', orderId))
+        .then(snap => {
+          if (snap.exists()) {
+            setLocalOrder({ id: snap.id, ...snap.data() } as OrderRecord)
+          }
+          setLoading(false)
+        })
+        .catch((err) => {
+          console.error('Error fetching order directly:', err)
+          setLoading(false)
+        })
+    }
+  }, [orderId, contextOrder, localOrder, loading])
 
   const handlePrint = () => {
     window.print()
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-2xl mx-auto text-center mt-20 flex flex-col items-center justify-center space-y-4 print:hidden">
+        <Loader2 size={48} className="animate-spin text-blue-500" />
+        <div className="font-bold text-slate-500">Loading receipt details...</div>
+      </div>
+    )
   }
 
   if (!order) {
