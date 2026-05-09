@@ -3,6 +3,7 @@ import { BranchProvider } from './context/BranchContext'
 import { AuthProvider } from './context/AuthContext'
 import { OrdersProvider } from './context/OrdersContext'
 import { PricesProvider } from './context/PricesContext'
+import { CustomersProvider } from './context/CustomersContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -37,7 +38,9 @@ export default function App() {
         <BranchProvider>
           <OrdersProvider>
             <PricesProvider>
-              <AppInner />
+              <CustomersProvider>
+                <AppInner />
+              </CustomersProvider>
             </PricesProvider>
           </OrdersProvider>
         </BranchProvider>

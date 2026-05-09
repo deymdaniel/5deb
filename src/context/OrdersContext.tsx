@@ -39,7 +39,6 @@ type OrdersContextType = {
   getDeliveriesTodayByBranch: () => { branch: typeof BRANCHES[0], count: number }[]
   getOrdersByBranch: (branchId: string) => OrderRecord[]
   getOrderById: (id: string) => OrderRecord | null
-  searchCustomers: (query: string) => any[]
 }
 
 const OrdersContext = createContext<OrdersContextType | undefined>(undefined)
@@ -97,30 +96,6 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   
   const getOrderById = useCallback((id: string) => orders.find((o) => o.id === id) || null, [orders])
 
-  const searchCustomers = useCallback((query: string) => {
-    const q = query.trim().toLowerCase()
-    const byKey = new Map<string, OrderRecord[]>()
-  
-    for (const order of orders) {
-      const key = `${order.customerName}::${order.customerAddress}`
-      const list = byKey.get(key) ?? []
-      list.push(order)
-      byKey.set(key, list)
-    }
-  
-    return [...byKey.entries()]
-      .map(([key, history]) => {
-        const [name, address] = key.split('::')
-        return {
-          name,
-          address,
-          phone: history[0]?.customerPhone ?? '',
-          history,
-        }
-      })
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q))
-  }, [orders])
-
   const value = useMemo(() => ({
     orders,
     createOrder,
@@ -130,8 +105,7 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     getDeliveriesTodayByBranch,
     getOrdersByBranch,
     getOrderById,
-    searchCustomers
-  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById, searchCustomers])
+  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById])
 
   return (
     <OrdersContext.Provider value={value}>

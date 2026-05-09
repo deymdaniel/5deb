@@ -1,20 +1,43 @@
 import { useState } from 'react'
-import { Search, User, MapPin, Phone, History } from 'lucide-react'
-import { useBranch } from '../context/BranchContext'
-import { useOrders } from '../context/OrdersContext'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X } from 'lucide-react'
+import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 
 const CustomerSearch = () => {
-  const { branch } = useBranch()
   const [query, setQuery] = useState('')
-  const { searchCustomers } = useOrders()
-  const results = searchCustomers(query) // Only search currently globally. Let's keep it simple.
+  const { customers, searchCustomers, updateCustomer } = useCustomers()
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
+
+  const results = searchCustomers(query)
+
+  const startEdit = (c: CustomerRecord) => {
+    setEditingId(c.id)
+    setEditForm({ name: c.name, address: c.address, phone: c.phone })
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setEditForm({ name: '', address: '', phone: '' })
+  }
+
+  const saveEdit = async () => {
+    if (!editingId || !editForm.name.trim()) return
+    await updateCustomer(editingId, {
+      name: editForm.name.trim(),
+      address: editForm.address.trim(),
+      phone: editForm.phone.trim(),
+    })
+    setEditingId(null)
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-2 gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Customer DB</h1>
-          <p className="text-slate-500 font-medium">Currently viewing <span className="font-bold">{branch.name}</span> context.</p>
+          <p className="text-slate-500 font-medium">
+            <span className="font-bold">{customers.length}</span> customers saved. Tap edit to update details.
+          </p>
         </div>
       </div>
 
@@ -23,7 +46,7 @@ const CustomerSearch = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input 
             className="w-full pl-12 pr-4 py-4 bg-slate-50 border-none rounded-xl font-medium text-lg focus:ring-2 focus:ring-blue-500 transition-shadow outline-none" 
-            placeholder="Search by Name or Address..." 
+            placeholder="Search by Name, Address, or Phone..." 
             value={query} 
             onChange={(e) => setQuery(e.target.value)} 
           />
@@ -35,38 +58,96 @@ const CustomerSearch = () => {
           <div className="p-8 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
             <User size={48} className="mx-auto mb-3 opacity-20" />
             <p className="font-semibold">No customers found.</p>
-            <p className="text-sm mt-1">Try a different name or address.</p>
+            <p className="text-sm mt-1">Customers are automatically added when you create orders.</p>
           </div>
         )}
         
         {results.map((c) => (
-          <div key={`${c.name}-${c.address}`} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow flex flex-col md:flex-row gap-4 justify-between">
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0 mt-1">
-                  {c.name.charAt(0)}
+          <div key={c.id} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+            {editingId === c.id ? (
+              /* Editing Mode */
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <User className="text-slate-400 shrink-0" size={18} />
+                  <input
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    placeholder="Customer Name"
+                  />
                 </div>
-                <div>
-                  <h3 className="font-bold text-xl text-slate-800">{c.name}</h3>
-                  <div className="flex items-start gap-1.5 text-slate-500 mt-1 text-sm">
-                    <MapPin size={16} className="mt-0.5 shrink-0" />
-                    <span>{c.address || 'No address'}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-500 mt-1 text-sm">
-                    <Phone size={16} className="shrink-0" />
-                    <span>{c.phone || 'No phone'}</span>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="text-slate-400 shrink-0" size={18} />
+                  <input
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={editForm.address}
+                    onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                    placeholder="Address"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Phone className="text-slate-400 shrink-0" size={18} />
+                  <input
+                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                    placeholder="Phone Number"
+                  />
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button 
+                    onClick={saveEdit}
+                    className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm"
+                  >
+                    <Check size={16} /> Save
+                  </button>
+                  <button 
+                    onClick={cancelEdit}
+                    className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm"
+                  >
+                    <X size={16} /> Cancel
+                  </button>
                 </div>
               </div>
-            </div>
-            
-            <div className="bg-slate-50 rounded-xl p-4 md:w-48 shrink-0 flex flex-col justify-center">
-              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <History size={14} /> Order History
+            ) : (
+              /* Display Mode */
+              <div className="flex flex-col md:flex-row gap-4 justify-between">
+                <div className="space-y-3 flex-1 min-w-0">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0 mt-1">
+                      {c.name.charAt(0)}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-xl text-slate-800">{c.name}</h3>
+                      <div className="flex items-start gap-1.5 text-slate-500 mt-1 text-sm">
+                        <MapPin size={16} className="mt-0.5 shrink-0" />
+                        <span className="truncate">{c.address || 'No address'}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-500 mt-1 text-sm">
+                        <Phone size={16} className="shrink-0" />
+                        <span>{c.phone || 'No phone'}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 md:flex-col md:items-end">
+                  <div className="bg-slate-50 rounded-xl p-4 md:w-40 shrink-0 flex flex-col justify-center">
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                      <History size={14} /> Orders
+                    </div>
+                    <div className="text-2xl font-black text-slate-800">{c.orderCount}</div>
+                  </div>
+                  <button
+                    onClick={() => startEdit(c)}
+                    className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
+                    title="Edit Customer"
+                  >
+                    <Pencil size={18} />
+                  </button>
+                </div>
               </div>
-              <div className="text-3xl font-black text-slate-800">{c.history.length}</div>
-              <div className="text-sm font-semibold text-slate-500 mt-1">Total Orders</div>
-            </div>
+            )}
           </div>
         ))}
       </div>

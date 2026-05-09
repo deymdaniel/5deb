@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
+import { useCustomers } from '../context/CustomersContext'
 import { usePrices } from '../context/PricesContext'
 import { DEFAULT_PRODUCTS } from '../lib/prices'
 
@@ -10,7 +11,8 @@ const OrderEntry = () => {
   const { branch } = useBranch()
   const { prices } = usePrices()
   const branchPrices = prices[branch.id] || {}
-  const { createOrder, searchCustomers } = useOrders()
+  const { createOrder } = useOrders()
+  const { searchCustomers, upsertCustomer } = useCustomers()
   const navigate = useNavigate()
   
   const [orderType, setOrderType] = useState<'delivery' | 'pickup'>('delivery')
@@ -23,11 +25,10 @@ const OrderEntry = () => {
 
   const suggestions = useMemo(() => {
     if (!customerName && !customerPhone) return []
-    // Search mostly by name, but also phone if provided
     const query = customerName || customerPhone
     if (query.length < 2) return []
-    return searchCustomers(query).slice(0, 4) // Show top 4
-  }, [customerName, customerPhone])
+    return searchCustomers(query).slice(0, 5)
+  }, [customerName, customerPhone, searchCustomers])
 
   const total = items.reduce((acc, it) => {
     const currentPrice = branchPrices[it.productId] || 0
@@ -76,6 +77,9 @@ const OrderEntry = () => {
 
       // Immediately redirect to print receipt
       navigate(`/receipt/${newOrderId}`)
+
+      // Save/update customer in background (fire-and-forget)
+      upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim())
     } catch (error: any) {
       console.error('Failed to create order:', error)
       alert(`Failed to save order: ${error.message || 'Unknown error'}. Check console for details.`)
