@@ -20,14 +20,14 @@ const Dashboard = () => {
   const totalTanks = todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0)
 
   // Active Orders for this user
-  const activeOrders = useMemo(() => {
-    let all = orders
-    if (user?.role !== 'admin') {
-      all = all.filter(o => o.branchId === branch.id)
-    }
-    // Only show pending or unpaid (credit) orders
-    return all.filter(o => o.status === 'pending' || o.paymentType === 'credit').sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [user, branch.id, orders])
+  let activeOrders = orders
+  if (user?.role !== 'admin') {
+    activeOrders = activeOrders.filter(o => o.branchId === branch.id)
+  }
+  // Only show pending or unpaid (credit) orders
+  activeOrders = activeOrders
+    .filter(o => o.status === 'pending' || o.paymentType === 'credit')
+    .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
   const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
