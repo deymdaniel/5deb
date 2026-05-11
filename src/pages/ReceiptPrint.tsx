@@ -82,7 +82,7 @@ const ReceiptPrint = () => {
       {/* 80mm Print Container */}
       <div className="bg-white p-6 shadow-sm border border-slate-100 rounded-2xl flex justify-center print:p-0 print:border-none print:shadow-none print:bg-transparent">
         <div 
-          className="font-mono text-black print:m-0 print:absolute print:top-0 print:left-0" 
+          className="receipt-print-container font-mono text-black" 
           style={{ width: '302px', fontSize: '14px', lineHeight: '1.4' }}
         >
           <div className="text-center mb-4">
@@ -150,7 +150,7 @@ const ReceiptPrint = () => {
              </div>
           </div>
 
-          <div className="text-center text-[10px] pb-10">
+          <div className="text-center text-[10px] pb-24">
             <div>Thank you for your trust!</div>
             <div>--- END ---</div>
           </div>

@@ -27,12 +27,43 @@ body {
 
 @media print {
   @page {
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    size: 80mm auto;
   }
-  body {
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 80mm !important;
+    min-height: auto !important;
+    height: auto !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
+  #root {
+    min-height: auto !important;
+    height: auto !important;
+  }
+
+  /* Hide everything except the receipt */
+  .print\:hidden,
+  header, nav, aside, footer {
+    display: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Force the receipt to be the only thing on the page */
+  .receipt-print-container {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 80mm !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
-
-
