@@ -88,8 +88,15 @@ const ReceiptPrint = () => {
           <div className="text-center mb-4">
             <h2 className="font-bold text-[20px] uppercase tracking-widest">5DEB MARKETING</h2>
             <div className="text-[12px] mt-1 space-y-0.5">
-              <div>Telephone number : 87136562 / 89852690</div>
-              <div>CP No. 09297805490</div>
+              <div>Telephone number : 87136562</div>
+              <div className="flex justify-center gap-1">
+                <span>CP No.</span>
+                <div className="text-left">
+                  <div>09297805490</div>
+                  <div>09281533973</div>
+                  <div>09281534337</div>
+                </div>
+              </div>
               <div>{new Date(order.createdAtISO).toLocaleString()}</div>
               <div>ID: {order.id.slice(0, 8)}</div>
             </div>
