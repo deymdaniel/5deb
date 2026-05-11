@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock } from 'lucide-react'
+import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
@@ -9,10 +9,9 @@ import { DEFAULT_PRODUCTS } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
-  const { prices } = usePrices()
-  const branchPrices = prices[branch.id] || {}
+  const { prices, wholesalePrices, discounts } = usePrices()
   const { createOrder } = useOrders()
-  const { searchCustomers, upsertCustomer } = useCustomers()
+  const { searchCustomers, upsertCustomer, getCustomerByName } = useCustomers()
   const navigate = useNavigate()
   
   const [orderType, setOrderType] = useState<'delivery' | 'pickup'>('delivery')
@@ -20,8 +19,9 @@ const OrderEntry = () => {
   const [customerName, setCustomerName] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
-  const [items, setItems] = useState([{ productId: '11kg', qty: 1 }])
+  const [items, setItems] = useState([{ productId: '11kg-roskas', qty: 1 }])
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [applyDiscount, setApplyDiscount] = useState(false)
 
   const suggestions = useMemo(() => {
     if (!customerName && !customerPhone) return []
@@ -30,26 +30,53 @@ const OrderEntry = () => {
     return searchCustomers(query).slice(0, 5)
   }, [customerName, customerPhone, searchCustomers])
 
-  const total = items.reduce((acc, it) => {
-    const currentPrice = branchPrices[it.productId] || 0
-    return acc + currentPrice * it.qty
-  }, 0)
+  // Detect wholesale customer
+  const selectedCustomer = useMemo(() => {
+    if (!customerName.trim()) return undefined
+    return getCustomerByName(customerName)
+  }, [customerName, getCustomerByName])
+
+  const isWholesale = selectedCustomer?.isWholesale === true && branch.id === 'bahay'
+
+  // Get the right price list
+  const activePrices = useMemo(() => {
+    if (isWholesale) return wholesalePrices
+    return prices[branch.id] || {}
+  }, [isWholesale, wholesalePrices, prices, branch.id])
+
+  // Calculate totals
+  const { subtotal, discountTotal, total } = useMemo(() => {
+    let sub = 0
+    let disc = 0
+    for (const it of items) {
+      const unitPrice = activePrices[it.productId] || 0
+      const lineSubtotal = unitPrice * it.qty
+      sub += lineSubtotal
+      if (applyDiscount && !isWholesale) {
+        const d = (discounts[it.productId] || 0) * it.qty
+        disc += d
+      }
+    }
+    return { subtotal: sub, discountTotal: disc, total: sub - disc }
+  }, [items, activePrices, applyDiscount, isWholesale, discounts])
 
   const saveOrder = async () => {
     const normalizedItems = items
       .map((it) => {
         const p = DEFAULT_PRODUCTS.find((d) => d.id === it.productId)
-        const currentPrice = branchPrices[it.productId] || 0
+        const unitPrice = activePrices[it.productId] || 0
         if (!p || it.qty <= 0) return null
+        const discountPerUnit = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
         return {
           productId: p.id,
           productName: p.name,
           qty: it.qty,
-          unitPriceSnapshot: currentPrice, // Price snapshot!
-          lineTotal: currentPrice * it.qty,
+          unitPriceSnapshot: unitPrice,
+          discountPerUnit,
+          lineTotal: (unitPrice - discountPerUnit) * it.qty,
         }
       })
-      .filter((it): it is { productId: string; productName: string; qty: number; unitPriceSnapshot: number; lineTotal: number } => it !== null)
+      .filter((it): it is NonNullable<typeof it> => it !== null)
 
     if (!customerName.trim() || (orderType === 'delivery' && !customerAddress.trim()) || normalizedItems.length === 0) {
       alert('Please fill customer details and at least one valid item.')
@@ -65,20 +92,19 @@ const OrderEntry = () => {
         customerPhone: customerPhone.trim(),
         orderType,
         paymentType,
+        isWholesale,
         items: normalizedItems,
+        discountTotal,
         total,
       })
 
-      // Reset state just in case, though we navigate away
       setCustomerName('')
       setCustomerAddress('')
       setCustomerPhone('')
-      setItems([{ productId: '11kg', qty: 1 }])
+      setItems([{ productId: '11kg-roskas', qty: 1 }])
+      setApplyDiscount(false)
 
-      // Immediately redirect to print receipt
       navigate(`/receipt/${newOrderId}`)
-
-      // Save/update customer in background (fire-and-forget)
       upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim())
     } catch (error: any) {
       console.error('Failed to create order:', error)
@@ -90,8 +116,15 @@ const OrderEntry = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center justify-between mb-2">
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight">New Order</h1>
-        <div className={`px-3 py-1 rounded-full text-xs font-bold text-white ${branch.color} shadow-sm`}>
-          {branch.name}
+        <div className="flex items-center gap-2">
+          {isWholesale && (
+            <div className="px-3 py-1 rounded-full text-xs font-bold text-purple-700 bg-purple-100 shadow-sm">
+              Wholesale
+            </div>
+          )}
+          <div className={`px-3 py-1 rounded-full text-xs font-bold text-white ${branch.color} shadow-sm`}>
+            {branch.name}
+          </div>
         </div>
       </div>
 
@@ -135,7 +168,12 @@ const OrderEntry = () => {
                           setShowSuggestions(false)
                         }}
                       >
-                        <div className="font-bold text-slate-800">{sug.name}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-800">{sug.name}</span>
+                          {sug.isWholesale && (
+                            <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">WHOLESALE</span>
+                          )}
+                        </div>
                         <div className="text-xs text-slate-500 flex gap-2 mt-0.5">
                           {sug.phone && <span className="flex items-center gap-0.5"><Phone size={10} /> {sug.phone}</span>}
                           {sug.address && <span className="flex items-center gap-0.5 truncate"><MapPin size={10} /> {sug.address}</span>}
@@ -179,57 +217,72 @@ const OrderEntry = () => {
             </h2>
             
             <div className="space-y-3">
-              {items.map((it, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  <select
-                    className="w-full sm:flex-1 bg-white border border-slate-200 rounded-lg py-2.5 px-3 font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={it.productId}
-                    onChange={(e) => {
-                      const newItems = [...items]
-                      newItems[idx].productId = e.target.value
-                      setItems(newItems)
-                    }}
-                  >
-                    {DEFAULT_PRODUCTS.map((p) => {
-                      const currentPrice = branchPrices[p.id] || 0
-                      return (
-                        <option key={p.id} value={p.id}>{p.name} (₱{currentPrice})</option>
-                      )
-                    })}
-                  </select>
-                  
-                  <div className="flex items-center justify-between w-full sm:w-auto gap-3">
-                    <div className="w-full sm:w-24 bg-white border border-slate-200 rounded-lg flex items-center overflow-hidden h-[42px]">
-                      <input 
-                        type="number" 
-                        value={it.qty} 
-                        min={1} 
+              {items.map((it, idx) => {
+                const unitPrice = activePrices[it.productId] || 0
+                const discAmt = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
+                return (
+                  <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <div className="flex-1 min-w-0">
+                      <select
+                        className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+                        value={it.productId}
                         onChange={(e) => {
                           const newItems = [...items]
-                          newItems[idx].qty = Number(e.target.value)
+                          newItems[idx].productId = e.target.value
                           setItems(newItems)
-                        }} 
-                        className="w-full text-center font-bold text-lg border-none focus:ring-0 p-0" 
-                      />
+                        }}
+                      >
+                        {DEFAULT_PRODUCTS.map((p) => {
+                          const price = activePrices[p.id] || 0
+                          return (
+                            <option key={p.id} value={p.id}>{p.name} (₱{price})</option>
+                          )
+                        })}
+                      </select>
+                      {discAmt > 0 && (
+                        <div className="text-xs font-semibold text-emerald-600 mt-1 ml-1">
+                          -₱{discAmt} discount per unit
+                        </div>
+                      )}
                     </div>
+                    
+                    <div className="flex items-center justify-between w-full sm:w-auto gap-3">
+                      <div className="w-full sm:w-24 bg-white border border-slate-200 rounded-lg flex items-center overflow-hidden h-[42px]">
+                        <input 
+                          type="number" 
+                          value={it.qty} 
+                          min={1} 
+                          onChange={(e) => {
+                            const newItems = [...items]
+                            newItems[idx].qty = Number(e.target.value)
+                            setItems(newItems)
+                          }} 
+                          className="w-full text-center font-bold text-lg border-none focus:ring-0 p-0" 
+                        />
+                      </div>
 
-                    <button 
-                      onClick={() => {
-                        if (items.length > 1) {
-                          setItems(items.filter((_, i) => i !== idx))
-                        }
-                      }} 
-                      className="p-2.5 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                    >
-                      <Trash2 size={20} />
-                    </button>
+                      <div className="text-right font-bold text-slate-800 w-20 shrink-0">
+                        ₱{((unitPrice - discAmt) * it.qty).toLocaleString()}
+                      </div>
+
+                      <button 
+                        onClick={() => {
+                          if (items.length > 1) {
+                            setItems(items.filter((_, i) => i !== idx))
+                          }
+                        }} 
+                        className="p-2.5 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
+                      >
+                        <Trash2 size={20} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <button 
-              onClick={() => setItems([...items, { productId: '11kg', qty: 1 }])} 
+              onClick={() => setItems([...items, { productId: '11kg-roskas', qty: 1 }])} 
               className="mt-4 w-full py-3 border-2 border-dashed border-slate-300 text-slate-500 font-bold rounded-xl hover:border-blue-400 hover:text-blue-600 transition-colors flex items-center justify-center gap-2 bg-slate-50"
             >
               <Plus size={20} /> Add Another Item
@@ -285,11 +338,41 @@ const OrderEntry = () => {
               </div>
             </div>
 
+            {/* Discount Toggle — hidden for wholesale */}
+            {!isWholesale && (
+              <div>
+                <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Discount</h3>
+                <button
+                  onClick={() => setApplyDiscount(!applyDiscount)}
+                  className={`w-full py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${
+                    applyDiscount
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-200 text-slate-500 hover:border-slate-300'
+                  }`}
+                >
+                  <Tag size={16} />
+                  {applyDiscount ? '✓ Discount Applied' : 'Apply Discount'}
+                </button>
+              </div>
+            )}
 
-
-            <div className="pt-4 border-t border-slate-100">
-              <div className="text-slate-500 font-medium mb-1">Total to Collect</div>
-              <div className="text-4xl font-black text-slate-800">₱{total.toLocaleString()}</div>
+            <div className="pt-4 border-t border-slate-100 space-y-2">
+              {discountTotal > 0 && (
+                <>
+                  <div className="flex justify-between text-sm font-medium text-slate-500">
+                    <span>Subtotal</span>
+                    <span>₱{subtotal.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold text-emerald-600">
+                    <span>Discount</span>
+                    <span>-₱{discountTotal.toLocaleString()}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between items-end">
+                <div className="text-slate-500 font-medium">Total to Collect</div>
+                <div className="text-4xl font-black text-slate-800">₱{total.toLocaleString()}</div>
+              </div>
             </div>
 
             <button 

@@ -7,6 +7,7 @@ export type CustomerRecord = {
   name: string
   address: string
   phone: string
+  isWholesale: boolean
   orderCount: number
   lastOrderISO: string
 }
@@ -16,6 +17,8 @@ type CustomersContextType = {
   searchCustomers: (query: string) => CustomerRecord[]
   upsertCustomer: (name: string, address: string, phone: string) => Promise<void>
   updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
+  toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
+  getCustomerByName: (name: string) => CustomerRecord | undefined
 }
 
 const CustomersContext = createContext<CustomersContextType | undefined>(undefined)
@@ -27,7 +30,16 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const unsubscribe = onSnapshot(collection(db, 'customers'), (snapshot) => {
       const fetched: CustomerRecord[] = []
       snapshot.forEach((doc) => {
-        fetched.push({ id: doc.id, ...doc.data() } as CustomerRecord)
+        const data = doc.data()
+        fetched.push({
+          id: doc.id,
+          name: data.name || '',
+          address: data.address || '',
+          phone: data.phone || '',
+          isWholesale: data.isWholesale || false,
+          orderCount: data.orderCount || 0,
+          lastOrderISO: data.lastOrderISO || '',
+        })
       })
       // Sort by most recent order first
       fetched.sort((a, b) => new Date(b.lastOrderISO).getTime() - new Date(a.lastOrderISO).getTime())
@@ -47,14 +59,17 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     )
   }, [customers])
 
+  const getCustomerByName = useCallback((name: string): CustomerRecord | undefined => {
+    const nameKey = name.trim().toLowerCase()
+    return customers.find((c) => c.name.trim().toLowerCase() === nameKey)
+  }, [customers])
+
   // Create or update a customer when an order is placed
   const upsertCustomer = useCallback(async (name: string, address: string, phone: string) => {
     const nameKey = name.trim().toLowerCase()
-    // Try to find existing customer by name (case-insensitive)
     const existing = customers.find((c) => c.name.trim().toLowerCase() === nameKey)
 
     if (existing) {
-      // Update with latest info and bump order count
       await updateDoc(doc(db, 'customers', existing.id), {
         address: address || existing.address,
         phone: phone || existing.phone,
@@ -62,13 +77,13 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         lastOrderISO: new Date().toISOString(),
       })
     } else {
-      // Create new customer
       const id = crypto.randomUUID()
       const newCustomer: CustomerRecord = {
         id,
         name: name.trim(),
         address: address.trim(),
         phone: phone.trim(),
+        isWholesale: false,
         orderCount: 1,
         lastOrderISO: new Date().toISOString(),
       }
@@ -76,9 +91,12 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [customers])
 
-  // Manually update a customer's details from the Customer DB page
   const updateCustomer = useCallback(async (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => {
     await updateDoc(doc(db, 'customers', id), updates)
+  }, [])
+
+  const toggleWholesale = useCallback(async (id: string, isWholesale: boolean) => {
+    await updateDoc(doc(db, 'customers', id), { isWholesale })
   }, [])
 
   const value = useMemo(() => ({
@@ -86,7 +104,9 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     searchCustomers,
     upsertCustomer,
     updateCustomer,
-  }), [customers, searchCustomers, upsertCustomer, updateCustomer])
+    toggleWholesale,
+    getCustomerByName,
+  }), [customers, searchCustomers, upsertCustomer, updateCustomer, toggleWholesale, getCustomerByName])
 
   return (
     <CustomersContext.Provider value={value}>

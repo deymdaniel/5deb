@@ -97,7 +97,7 @@ const ReceiptPrint = () => {
           
           <div className="border-t border-dashed border-black py-2 mb-2 space-y-1">
             <div className="font-bold uppercase">Customer Info</div>
-            <div>{order.customerName}</div>
+            <div>{order.customerName}{order.isWholesale ? ' (Wholesale)' : ''}</div>
             {order.customerPhone && <div>{order.customerPhone}</div>}
             <div className="whitespace-pre-wrap">{order.customerAddress}</div>
           </div>
@@ -105,17 +105,37 @@ const ReceiptPrint = () => {
           <div className="border-t border-dashed border-black py-2 mb-2">
             <div className="font-bold uppercase mb-1">Order Items</div>
             {order.items.map((item) => (
-              <div key={`${item.productId}-${item.qty}`} className="flex justify-between items-start mb-1">
-                <div className="flex-1 pr-2">
-                  <div>{item.productName}</div>
-                  <div className="text-[10px]">{item.qty} x ₱{item.unitPriceSnapshot}</div>
+              <div key={`${item.productId}-${item.qty}`} className="mb-1">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1 pr-2">
+                    <div>{item.productName}</div>
+                    <div className="text-[10px]">{item.qty} x ₱{item.unitPriceSnapshot}</div>
+                  </div>
+                  <div className="font-bold">₱{item.lineTotal + (item.discountPerUnit || 0) * item.qty}</div>
                 </div>
-                <div className="font-bold">₱{item.lineTotal}</div>
+                {(item.discountPerUnit || 0) > 0 && (
+                  <div className="flex justify-between text-[10px]">
+                    <span>Disc: ₱{item.discountPerUnit} × {item.qty}</span>
+                    <span>-₱{item.discountPerUnit * item.qty}</span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
           
           <div className="border-t-2 border-black pt-2 mb-4">
+             {(order.discountTotal || 0) > 0 && (
+               <>
+                 <div className="flex justify-between items-center text-[12px]">
+                   <span>Subtotal</span>
+                   <span>₱{order.total + order.discountTotal}</span>
+                 </div>
+                 <div className="flex justify-between items-center text-[12px]">
+                   <span>Discount</span>
+                   <span>-₱{order.discountTotal}</span>
+                 </div>
+               </>
+             )}
              <div className="flex justify-between items-center font-bold text-[14px]">
                <span>TOTAL</span>
                <span>₱{order.total}</span>

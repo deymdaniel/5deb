@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X } from 'lucide-react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
+import { useAuth } from '../context/AuthContext'
 
 const CustomerSearch = () => {
   const [query, setQuery] = useState('')
-  const { customers, searchCustomers, updateCustomer } = useCustomers()
+  const { customers, searchCustomers, updateCustomer, toggleWholesale } = useCustomers()
+  const { user } = useAuth()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
 
@@ -118,7 +120,14 @@ const CustomerSearch = () => {
                       {c.name.charAt(0)}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-xl text-slate-800">{c.name}</h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-bold text-xl text-slate-800">{c.name}</h3>
+                        {c.isWholesale && (
+                          <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <Store size={10} /> WHOLESALE
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-start gap-1.5 text-slate-500 mt-1 text-sm">
                         <MapPin size={16} className="mt-0.5 shrink-0" />
                         <span className="truncate">{c.address || 'No address'}</span>
@@ -138,13 +147,28 @@ const CustomerSearch = () => {
                     </div>
                     <div className="text-2xl font-black text-slate-800">{c.orderCount}</div>
                   </div>
-                  <button
-                    onClick={() => startEdit(c)}
-                    className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
-                    title="Edit Customer"
-                  >
-                    <Pencil size={18} />
-                  </button>
+                  <div className="flex gap-1">
+                    {user?.role === 'admin' && (
+                      <button
+                        onClick={() => toggleWholesale(c.id, !c.isWholesale)}
+                        className={`p-3 rounded-xl transition-colors shrink-0 ${
+                          c.isWholesale
+                            ? 'text-purple-600 bg-purple-50 hover:bg-purple-100'
+                            : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'
+                        }`}
+                        title={c.isWholesale ? 'Remove Wholesale' : 'Mark as Wholesale'}
+                      >
+                        <Store size={18} />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => startEdit(c)}
+                      className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
+                      title="Edit Customer"
+                    >
+                      <Pencil size={18} />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

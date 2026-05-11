@@ -169,7 +169,12 @@ const OrderHistory = () => {
                       {/* Header */}
                       <div className="p-4 border-b border-slate-100 flex justify-between items-start bg-white">
                         <div>
-                          <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
+                            {o.isWholesale && (
+                              <span className="text-[9px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">W/S</span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-3 text-xs font-semibold text-blue-600 mt-1.5">
                             <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
                             <span className="flex items-center gap-1 text-slate-400"><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -189,6 +194,12 @@ const OrderHistory = () => {
                             <span className="text-slate-800 font-semibold">₱{item.lineTotal}</span>
                           </div>
                         ))}
+                        {(o.discountTotal || 0) > 0 && (
+                          <div className="flex justify-between text-sm text-emerald-600 font-semibold pt-1 border-t border-slate-100">
+                            <span>Discount</span>
+                            <span>-₱{o.discountTotal}</span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Controls */}

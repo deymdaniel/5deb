@@ -33,6 +33,7 @@ export default function Layout({ children }: LayoutProps) {
     { name: 'Dashboard', path: '/dashboard', icon: Home },
     { name: 'Customers', path: '/customers', icon: Users },
     { name: 'History', path: '/history', icon: History },
+    ...(isAdmin ? [{ name: 'Prices', path: '/prices', icon: Settings }] : []),
   ]
 
   const isActive = (path: string) => location.pathname === path

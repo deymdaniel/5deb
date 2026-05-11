@@ -12,6 +12,7 @@ export type OrderItem = {
   productName: string
   qty: number
   unitPriceSnapshot: number
+  discountPerUnit: number
   lineTotal: number
 }
 
@@ -25,7 +26,9 @@ export type OrderRecord = {
   orderType: OrderType
   paymentType: PaymentType
   status: OrderStatus
+  isWholesale: boolean
   items: OrderItem[]
+  discountTotal: number
   total: number
   createdAtISO: string
 }
