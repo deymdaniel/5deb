@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle, ClipboardList, X, ChevronDown } from 'lucide-react'
+import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle, ClipboardList, X, ChevronDown, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { DEFAULT_GOAL, BRANCHES } from '../lib/branches'
 import { DEFAULT_PRODUCTS } from '../lib/prices'
@@ -13,10 +13,11 @@ const Dashboard = () => {
   const { user } = useAuth()
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
-  const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
+  const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType, deleteOrder } = useOrders()
   const { prices } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
   const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null)
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
@@ -46,6 +47,15 @@ const Dashboard = () => {
 
   const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
+  }
+
+  const handleDeleteOrder = (id: string) => {
+    setConfirmDeleteOrderId(id)
+  }
+
+  const confirmDelete = async (id: string) => {
+    await deleteOrder(id)
+    setConfirmDeleteOrderId(null)
   }
 
   const OrderCard = ({ o }: { o: any }) => (
@@ -116,13 +126,53 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <Link 
-          to={`/receipt/${o.id}`}
-          className="w-full py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
-        >
-          <Printer size={16} /> Print Receipt
-        </Link>
+        <div className="flex gap-2">
+          <Link 
+            to={`/receipt/${o.id}`}
+            className="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
+          >
+            <Printer size={16} /> Print
+          </Link>
+          {user?.role === 'admin' && (
+            <button
+              onClick={() => handleDeleteOrder(o.id)}
+              className="px-3 py-2.5 bg-white border border-red-200 hover:bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center transition-colors shadow-sm"
+              title="Delete Order"
+            >
+              <Trash2 size={18} />
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Delete Confirmation Modal for Order */}
+      {confirmDeleteOrderId === o.id && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
+            <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
+              <Trash2 size={32} />
+            </div>
+            <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Order?</h3>
+            <p className="text-slate-500 mb-6">
+              Are you sure you want to completely delete the order from <strong>{o.customerName}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 w-full">
+              <button
+                onClick={() => setConfirmDeleteOrderId(null)}
+                className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => confirmDelete(o.id)}
+                className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 

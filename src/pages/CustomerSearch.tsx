@@ -213,64 +213,74 @@ const CustomerSearch = () => {
                 </div>
 
                 <div className="flex items-center gap-3 md:flex-col md:items-end">
-                  <div className="bg-slate-50 rounded-xl p-4 md:w-40 shrink-0 flex flex-col justify-center">
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                      <History size={14} /> Orders
+                  <div className="flex items-center gap-3 md:flex-col md:items-end">
+                    <div className="bg-slate-50 rounded-xl p-4 md:w-40 shrink-0 flex flex-col justify-center">
+                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        <History size={14} /> Orders
+                      </div>
+                      <div className="text-2xl font-black text-slate-800">{c.orderCount}</div>
                     </div>
-                    <div className="text-2xl font-black text-slate-800">{c.orderCount}</div>
-                  </div>
-                  <div className="flex gap-1">
-                    {user?.role === 'admin' && (
+                    <div className="flex gap-1">
+                      {user?.role === 'admin' && (
+                        <button
+                          onClick={() => toggleWholesale(c.id, !c.isWholesale)}
+                          className={`p-3 rounded-xl transition-colors shrink-0 ${
+                            c.isWholesale
+                              ? 'text-purple-600 bg-purple-50 hover:bg-purple-100'
+                              : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'
+                          }`}
+                          title={c.isWholesale ? 'Remove Wholesale' : 'Mark as Wholesale'}
+                        >
+                          <Store size={18} />
+                        </button>
+                      )}
                       <button
-                        onClick={() => toggleWholesale(c.id, !c.isWholesale)}
-                        className={`p-3 rounded-xl transition-colors shrink-0 ${
-                          c.isWholesale
-                            ? 'text-purple-600 bg-purple-50 hover:bg-purple-100'
-                            : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'
-                        }`}
-                        title={c.isWholesale ? 'Remove Wholesale' : 'Mark as Wholesale'}
+                        onClick={() => startEdit(c)}
+                        className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
+                        title="Edit Customer"
                       >
-                        <Store size={18} />
+                        <Pencil size={18} />
                       </button>
-                    )}
-                    <button
-                      onClick={() => startEdit(c)}
-                      className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
-                      title="Edit Customer"
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    {user?.role === 'admin' && (
-                      <button
-                        onClick={() => setConfirmDeleteId(c.id)}
-                        className="p-3 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
-                        title="Delete Customer"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    )}
+                      {user?.role === 'admin' && (
+                        <button
+                          onClick={() => setConfirmDeleteId(c.id)}
+                          className="p-3 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
+                          title="Delete Customer"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Delete Confirmation */}
+                  {/* Delete Confirmation Modal */}
                   {confirmDeleteId === c.id && (
-                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl">
-                      <p className="text-sm font-bold text-red-700 mb-2">Delete "{c.name}"? This cannot be undone.</p>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={async () => {
-                            await deleteCustomer(c.id)
-                            setConfirmDeleteId(null)
-                          }}
-                          className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-sm transition-colors"
-                        >
-                          Yes, Delete
-                        </button>
-                        <button
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="flex-1 py-2 bg-white border border-slate-200 text-slate-600 font-bold rounded-lg text-sm hover:bg-slate-50 transition-colors"
-                        >
-                          Cancel
-                        </button>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+                      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
+                        <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
+                          <Trash2 size={32} />
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Customer?</h3>
+                        <p className="text-slate-500 mb-6">
+                          Are you sure you want to completely delete <strong>"{c.name}"</strong>? This action cannot be undone.
+                        </p>
+                        <div className="flex gap-3 w-full">
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await deleteCustomer(c.id)
+                              setConfirmDeleteId(null)
+                            }}
+                            className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}

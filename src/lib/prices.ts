@@ -3,8 +3,8 @@ import { BRANCHES } from './branches'
 export const DEFAULT_PRODUCTS = [
   { id: '2.7kg', name: '2.7kg Superkalan', basePrice: 300 },
   { id: '5kg', name: '5kg Half', basePrice: 450 },
-  { id: '11kg-roskas', name: '11kg De Roskas', basePrice: 800 },
-  { id: '11kg-salpak', name: '11kg De Salpak', basePrice: 800 },
+  { id: '11kg-roskas', name: '11kg (Rising Sun) De Roskas', basePrice: 800 },
+  { id: '11kg-salpak', name: '11kg (Shine) De Salpak', basePrice: 800 },
   { id: '22kg', name: '22kg', basePrice: 1500 },
   { id: '50kg', name: '50kg', basePrice: 3500 },
 ]

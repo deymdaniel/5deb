@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { collection, onSnapshot, doc, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { BRANCHES } from '../lib/branches'
 
@@ -42,6 +42,7 @@ type OrdersContextType = {
   getDeliveriesTodayByBranch: () => { branch: typeof BRANCHES[0], count: number }[]
   getOrdersByBranch: (branchId: string) => OrderRecord[]
   getOrderById: (id: string) => OrderRecord | null
+  deleteOrder: (id: string) => Promise<void>
 }
 
 const OrdersContext = createContext<OrdersContextType | undefined>(undefined)
@@ -82,6 +83,10 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await updateDoc(doc(db, 'orders', id), { paymentType })
   }, [])
 
+  const deleteOrder = useCallback(async (id: string) => {
+    await deleteDoc(doc(db, 'orders', id))
+  }, [])
+
   const getOrdersToday = useCallback(() => {
     const today = new Date().toISOString().slice(0, 10)
     return orders.filter((o) => o.createdAtISO.slice(0, 10) === today)
@@ -108,7 +113,8 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     getDeliveriesTodayByBranch,
     getOrdersByBranch,
     getOrderById,
-  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById])
+    deleteOrder,
+  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById, deleteOrder])
 
   return (
     <OrdersContext.Provider value={value}>
