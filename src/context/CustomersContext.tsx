@@ -15,6 +15,7 @@ export type CustomerRecord = {
 type CustomersContextType = {
   customers: CustomerRecord[]
   searchCustomers: (query: string) => CustomerRecord[]
+  createCustomer: (name: string, address: string, phone: string, isWholesale?: boolean) => Promise<void>
   upsertCustomer: (name: string, address: string, phone: string) => Promise<void>
   updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
   toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
@@ -99,14 +100,29 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await updateDoc(doc(db, 'customers', id), { isWholesale })
   }, [])
 
+  const createCustomer = useCallback(async (name: string, address: string, phone: string, isWholesale: boolean = false) => {
+    const id = crypto.randomUUID()
+    const newCustomer: CustomerRecord = {
+      id,
+      name: name.trim(),
+      address: address.trim(),
+      phone: phone.trim(),
+      isWholesale,
+      orderCount: 0,
+      lastOrderISO: new Date().toISOString(),
+    }
+    await setDoc(doc(db, 'customers', id), newCustomer)
+  }, [])
+
   const value = useMemo(() => ({
     customers,
     searchCustomers,
+    createCustomer,
     upsertCustomer,
     updateCustomer,
     toggleWholesale,
     getCustomerByName,
-  }), [customers, searchCustomers, upsertCustomer, updateCustomer, toggleWholesale, getCustomerByName])
+  }), [customers, searchCustomers, createCustomer, upsertCustomer, updateCustomer, toggleWholesale, getCustomerByName])
 
   return (
     <CustomersContext.Provider value={value}>

@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store } from 'lucide-react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 
 const CustomerSearch = () => {
   const [query, setQuery] = useState('')
-  const { customers, searchCustomers, updateCustomer, toggleWholesale } = useCustomers()
+  const { customers, searchCustomers, updateCustomer, toggleWholesale, createCustomer } = useCustomers()
   const { user } = useAuth()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false })
 
   const results = searchCustomers(query)
 
@@ -41,7 +43,76 @@ const CustomerSearch = () => {
             <span className="font-bold">{customers.length}</span> customers saved. Tap edit to update details.
           </p>
         </div>
+        {user?.role === 'admin' && (
+          <button
+            onClick={() => setShowAddForm(!showAddForm)}
+            className={`px-4 py-2.5 font-bold rounded-xl text-sm flex items-center gap-2 transition-all shrink-0 ${
+              showAddForm
+                ? 'bg-slate-200 text-slate-600'
+                : 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
+            }`}
+          >
+            {showAddForm ? <X size={18} /> : <Plus size={18} />}
+            {showAddForm ? 'Cancel' : 'Add Customer'}
+          </button>
+        )}
       </div>
+
+      {/* Add Customer Form */}
+      {showAddForm && (
+        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 p-5 space-y-3">
+          <h3 className="font-bold text-slate-800 text-lg">New Customer</h3>
+          <div className="flex items-center gap-2">
+            <User className="text-slate-400 shrink-0" size={18} />
+            <input
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
+              value={addForm.name}
+              onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
+              placeholder="Customer Name"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <MapPin className="text-slate-400 shrink-0" size={18} />
+            <input
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+              value={addForm.address}
+              onChange={(e) => setAddForm({ ...addForm, address: e.target.value })}
+              placeholder="Address (optional)"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Phone className="text-slate-400 shrink-0" size={18} />
+            <input
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+              value={addForm.phone}
+              onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
+              placeholder="Phone (optional)"
+            />
+          </div>
+          <button
+            onClick={() => setAddForm({ ...addForm, isWholesale: !addForm.isWholesale })}
+            className={`w-full py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${
+              addForm.isWholesale
+                ? 'border-purple-500 bg-purple-50 text-purple-700'
+                : 'border-slate-200 text-slate-500 hover:border-slate-300'
+            }`}
+          >
+            <Store size={16} />
+            {addForm.isWholesale ? '✓ Wholesale Customer' : 'Mark as Wholesale'}
+          </button>
+          <button
+            onClick={async () => {
+              if (!addForm.name.trim()) return alert('Please enter a customer name.')
+              await createCustomer(addForm.name, addForm.address, addForm.phone, addForm.isWholesale)
+              setAddForm({ name: '', address: '', phone: '', isWholesale: false })
+              setShowAddForm(false)
+            }}
+            className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md"
+          >
+            <Check size={18} /> Save Customer
+          </button>
+        </div>
+      )}
 
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 sticky top-[72px] md:top-0 z-10">
         <div className="relative">
