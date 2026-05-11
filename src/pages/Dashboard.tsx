@@ -20,10 +20,11 @@ const Dashboard = () => {
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
-  // Calculate Today's Money
+  // Calculate Today's Money — exclude cancelled orders
   const todayOrders = useMemo(() => getOrdersToday(), [getOrdersToday])
-  const totalEarned = useMemo(() => todayOrders.reduce((sum, o) => sum + o.total, 0), [todayOrders])
-  const totalTanks = useMemo(() => todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayOrders])
+  const todayValidOrders = useMemo(() => todayOrders.filter(o => o.status !== 'cancelled'), [todayOrders])
+  const totalEarned = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.total, 0), [todayValidOrders])
+  const totalTanks = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayValidOrders])
 
   // Active Orders for this user — exclude cancelled orders entirely
   const activeOrders = useMemo(() => {
