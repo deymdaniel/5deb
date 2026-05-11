@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle, ClipboardList, X, ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { DEFAULT_GOAL } from '../lib/branches'
+import { DEFAULT_GOAL, BRANCHES } from '../lib/branches'
 import { DEFAULT_PRODUCTS } from '../lib/prices'
 import { useOrders, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { useAuth } from '../context/AuthContext'
@@ -16,6 +16,7 @@ const Dashboard = () => {
   const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
   const { prices } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
+  const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
@@ -45,9 +46,6 @@ const Dashboard = () => {
   const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
   }
-
-  // Current branch price list
-  const branchPrices = prices[branch.id] || {}
 
   const OrderCard = ({ o }: { o: any }) => (
     <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-colors ${o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'}`}>
@@ -155,7 +153,7 @@ const Dashboard = () => {
         <div className="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
           <div className="p-4 bg-blue-50 border-b border-blue-100 flex items-center justify-between">
             <h2 className="text-base font-bold text-blue-800 flex items-center gap-2">
-              <ClipboardList size={18} /> {branch.name} — Price List
+              <ClipboardList size={18} /> Price List
             </h2>
             <button
               onClick={() => setShowPriceList(false)}
@@ -164,12 +162,33 @@ const Dashboard = () => {
               <X size={18} />
             </button>
           </div>
+
+          {/* Branch Tabs */}
+          <div className="flex border-b border-slate-100 overflow-x-auto">
+            {BRANCHES.map((b) => (
+              <button
+                key={b.id}
+                onClick={() => setPriceListBranchId(b.id)}
+                className={`flex-1 min-w-0 py-3 px-4 text-sm font-bold text-center transition-colors whitespace-nowrap ${
+                  priceListBranchId === b.id
+                    ? 'text-blue-700 border-b-2 border-blue-600 bg-blue-50/50'
+                    : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-1.5">
+                  <div className={`w-2 h-2 rounded-full ${b.color}`} />
+                  {b.name}
+                </div>
+              </button>
+            ))}
+          </div>
+
           <div className="p-4">
             <div className="space-y-2">
               {DEFAULT_PRODUCTS.map((prod) => (
                 <div key={prod.id} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
                   <span className="font-bold text-base text-slate-800">{prod.name}</span>
-                  <span className="font-black text-lg text-blue-700">₱{(branchPrices[prod.id] || prod.basePrice).toLocaleString()}</span>
+                  <span className="font-black text-lg text-blue-700">₱{(prices[priceListBranchId]?.[prod.id] || prod.basePrice).toLocaleString()}</span>
                 </div>
               ))}
             </div>
