@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus } from 'lucide-react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2 } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 
 const CustomerSearch = () => {
   const [query, setQuery] = useState('')
-  const { customers, searchCustomers, updateCustomer, toggleWholesale, createCustomer } = useCustomers()
+  const { customers, searchCustomers, updateCustomer, toggleWholesale, createCustomer, deleteCustomer } = useCustomers()
   const { user } = useAuth()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
   const [showAddForm, setShowAddForm] = useState(false)
   const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false })
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const results = searchCustomers(query)
 
@@ -239,7 +240,40 @@ const CustomerSearch = () => {
                     >
                       <Pencil size={18} />
                     </button>
+                    {user?.role === 'admin' && (
+                      <button
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        className="p-3 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
+                        title="Delete Customer"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </div>
+
+                  {/* Delete Confirmation */}
+                  {confirmDeleteId === c.id && (
+                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl">
+                      <p className="text-sm font-bold text-red-700 mb-2">Delete "{c.name}"? This cannot be undone.</p>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={async () => {
+                            await deleteCustomer(c.id)
+                            setConfirmDeleteId(null)
+                          }}
+                          className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-sm transition-colors"
+                        >
+                          Yes, Delete
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="flex-1 py-2 bg-white border border-slate-200 text-slate-600 font-bold rounded-lg text-sm hover:bg-slate-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

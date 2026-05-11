@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { collection, onSnapshot, doc, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 
 export type CustomerRecord = {
@@ -18,6 +18,7 @@ type CustomersContextType = {
   createCustomer: (name: string, address: string, phone: string, isWholesale?: boolean) => Promise<void>
   upsertCustomer: (name: string, address: string, phone: string) => Promise<void>
   updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
+  deleteCustomer: (id: string) => Promise<void>
   toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
   getCustomerByName: (name: string) => CustomerRecord | undefined
 }
@@ -114,15 +115,20 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await setDoc(doc(db, 'customers', id), newCustomer)
   }, [])
 
+  const deleteCustomer = useCallback(async (id: string) => {
+    await deleteDoc(doc(db, 'customers', id))
+  }, [])
+
   const value = useMemo(() => ({
     customers,
     searchCustomers,
     createCustomer,
     upsertCustomer,
     updateCustomer,
+    deleteCustomer,
     toggleWholesale,
     getCustomerByName,
-  }), [customers, searchCustomers, createCustomer, upsertCustomer, updateCustomer, toggleWholesale, getCustomerByName])
+  }), [customers, searchCustomers, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, getCustomerByName])
 
   return (
     <CustomersContext.Provider value={value}>
