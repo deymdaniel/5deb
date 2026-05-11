@@ -150,7 +150,7 @@ const ReceiptPrint = () => {
              </div>
           </div>
 
-          <div className="text-center text-[10px] pb-24">
+          <div className="text-center text-[10px] pb-32 mb-8 border-b-0 print:pb-48">
             <div>Thank you for your trust!</div>
             <div>--- END ---</div>
           </div>
