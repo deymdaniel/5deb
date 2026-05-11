@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
-import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle } from 'lucide-react'
-import { useMemo } from 'react'
+import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle, ClipboardList, X, ChevronDown } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { DEFAULT_GOAL } from '../lib/branches'
+import { DEFAULT_PRODUCTS } from '../lib/prices'
 import { useOrders, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
+import { usePrices } from '../context/PricesContext'
 
 
 const Dashboard = () => {
@@ -12,6 +14,8 @@ const Dashboard = () => {
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
   const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType } = useOrders()
+  const { prices } = usePrices()
+  const [showPriceList, setShowPriceList] = useState(false)
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
@@ -20,14 +24,15 @@ const Dashboard = () => {
   const totalEarned = useMemo(() => todayOrders.reduce((sum, o) => sum + o.total, 0), [todayOrders])
   const totalTanks = useMemo(() => todayOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayOrders])
 
-  // Active Orders for this user
+  // Active Orders for this user — exclude cancelled orders entirely
   const activeOrders = useMemo(() => {
     let all = orders
     if (user?.role !== 'admin') {
       all = all.filter(o => o.branchId === branch.id)
     }
-    // Only show pending or unpaid (credit) orders
-    return all.filter(o => o.status === 'pending' || o.paymentType === 'credit').sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+    return all
+      .filter(o => o.status !== 'cancelled' && (o.status === 'pending' || o.paymentType === 'credit'))
+      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
   }, [user, branch.id, orders])
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
@@ -40,6 +45,9 @@ const Dashboard = () => {
   const handlePaymentChange = (id: string, newType: PaymentType) => {
     updateOrderPaymentType(id, newType)
   }
+
+  // Current branch price list
+  const branchPrices = prices[branch.id] || {}
 
   const OrderCard = ({ o }: { o: any }) => (
     <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-colors ${o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'}`}>
@@ -68,8 +76,8 @@ const Dashboard = () => {
       <div className="p-4 bg-slate-50/50 space-y-2">
         {o.items.map((item: any) => (
           <div key={item.productId} className="flex justify-between text-sm">
-            <span className="text-slate-600 font-medium">{item.qty}x {item.productName}</span>
-            <span className="text-slate-800 font-semibold">₱{item.lineTotal}</span>
+            <span className="font-semibold text-slate-800">{item.qty}x {item.productName}</span>
+            <span className="text-slate-800 font-bold">₱{item.lineTotal}</span>
           </div>
         ))}
         {(o.discountTotal || 0) > 0 && (
@@ -84,9 +92,9 @@ const Dashboard = () => {
       <div className="p-4 border-t border-slate-100 bg-white">
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Status</label>
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Status</label>
             <select 
-              className="w-full text-xs font-bold bg-slate-100 text-slate-700 border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer"
+              className="w-full text-sm font-bold bg-slate-100 text-slate-700 border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer"
               value={o.status}
               onChange={(e) => handleStatusChange(o.id, e.target.value as OrderStatus)}
             >
@@ -96,9 +104,9 @@ const Dashboard = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Payment</label>
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Payment</label>
             <select 
-              className={`w-full text-xs font-bold border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer ${o.paymentType === 'credit' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'}`}
+              className={`w-full text-sm font-bold border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer ${o.paymentType === 'credit' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'}`}
               value={o.paymentType}
               onChange={(e) => handlePaymentChange(o.id, e.target.value as PaymentType)}
             >
@@ -127,8 +135,47 @@ const Dashboard = () => {
           <p className="text-slate-500 font-medium">Here's the delivery quota for today across all branches.</p>
         </div>
         
-
+        {/* Quick Price List Toggle */}
+        <button
+          onClick={() => setShowPriceList(!showPriceList)}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all shrink-0 ${
+            showPriceList
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm'
+          }`}
+        >
+          <ClipboardList size={18} />
+          {showPriceList ? 'Hide' : ''} Price List
+          {!showPriceList && <ChevronDown size={16} />}
+        </button>
       </div>
+
+      {/* Quick Price List Card */}
+      {showPriceList && (
+        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
+          <div className="p-4 bg-blue-50 border-b border-blue-100 flex items-center justify-between">
+            <h2 className="text-base font-bold text-blue-800 flex items-center gap-2">
+              <ClipboardList size={18} /> {branch.name} — Price List
+            </h2>
+            <button
+              onClick={() => setShowPriceList(false)}
+              className="p-1.5 text-blue-400 hover:text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div className="p-4">
+            <div className="space-y-2">
+              {DEFAULT_PRODUCTS.map((prod) => (
+                <div key={prod.id} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
+                  <span className="font-bold text-base text-slate-800">{prod.name}</span>
+                  <span className="font-black text-lg text-blue-700">₱{(branchPrices[prod.id] || prod.basePrice).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Active Workflows */}
       {(pendingOrders.length > 0 || unpaidOrders.length > 0) && (
@@ -170,15 +217,15 @@ const Dashboard = () => {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <div className="text-slate-500 font-bold uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1">
-                <Archive size={12} /> Tanks Sold Today
+              <div className="text-slate-500 font-bold uppercase tracking-wider text-xs mb-1 flex items-center gap-1">
+                <Archive size={14} /> Tanks Sold Today
               </div>
               <div className="text-2xl font-black text-slate-800">{totalTanks}</div>
             </div>
             
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <div className="text-slate-500 font-bold uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1">
-                <TrendingUp size={12} /> Gross Earnings
+              <div className="text-slate-500 font-bold uppercase tracking-wider text-xs mb-1 flex items-center gap-1">
+                <TrendingUp size={14} /> Gross Earnings
               </div>
               <div className="text-2xl font-black text-emerald-600">₱{totalEarned.toLocaleString()}</div>
             </div>

@@ -224,7 +224,7 @@ const OrderEntry = () => {
                   <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex-1 min-w-0">
                       <select
-                        className="w-full bg-white border border-slate-200 rounded-lg py-2.5 px-3 font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="w-full bg-white border border-slate-200 rounded-lg py-3 px-3 font-bold text-base text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
                         value={it.productId}
                         onChange={(e) => {
                           const newItems = [...items]
@@ -240,7 +240,7 @@ const OrderEntry = () => {
                         })}
                       </select>
                       {discAmt > 0 && (
-                        <div className="text-xs font-semibold text-emerald-600 mt-1 ml-1">
+                        <div className="text-sm font-bold text-emerald-600 mt-1.5 ml-1">
                           -₱{discAmt} discount per unit
                         </div>
                       )}

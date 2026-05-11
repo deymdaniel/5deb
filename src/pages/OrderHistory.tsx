@@ -190,8 +190,8 @@ const OrderHistory = () => {
                       <div className="p-4 bg-slate-50/50 space-y-2">
                         {o.items.map((item: any) => (
                           <div key={item.productId} className="flex justify-between text-sm">
-                            <span className="text-slate-600 font-medium">{item.qty}x {item.productName}</span>
-                            <span className="text-slate-800 font-semibold">₱{item.lineTotal}</span>
+                            <span className="font-semibold text-slate-800">{item.qty}x {item.productName}</span>
+                            <span className="text-slate-800 font-bold">₱{item.lineTotal}</span>
                           </div>
                         ))}
                         {(o.discountTotal || 0) > 0 && (

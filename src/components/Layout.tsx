@@ -170,23 +170,7 @@ export default function Layout({ children }: LayoutProps) {
           </button>
         </div>
       </header>
-      
-      {/* Mobile Top Settings Area for Admin */}
-      {isAdmin && (
-        <div className="md:hidden bg-slate-100 px-4 py-2 flex gap-2 overflow-x-auto border-b hide-scrollbar print:hidden">
-            {adminItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`whitespace-nowrap flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold
-                  ${isActive(item.path) ? 'bg-purple-600 text-white' : 'bg-white text-slate-600 shadow-sm border border-slate-200'}`}
-              >
-                <item.icon size={14} />
-                {item.name}
-              </Link>
-            ))}
-        </div>
-      )}
+
 
       {/* Main Content Area */}
       <main className="flex-1 md:ml-64 p-4 md:p-8 w-full max-w-5xl mx-auto pb-8 md:pb-8 print:p-0 print:m-0 print:w-auto print:max-w-none">
