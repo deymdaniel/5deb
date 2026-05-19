@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag } from 'lucide-react'
+import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag, FileText } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
@@ -19,6 +19,7 @@ const OrderEntry = () => {
   const [customerName, setCustomerName] = useState('')
   const [customerAddress, setCustomerAddress] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
+  const [notes, setNotes] = useState('')
   const [items, setItems] = useState([{ productId: '11kg-roskas', qty: 1 }])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [applyDiscount, setApplyDiscount] = useState(false)
@@ -93,6 +94,7 @@ const OrderEntry = () => {
         orderType,
         paymentType,
         isWholesale,
+        notes: notes.trim(),
         items: normalizedItems,
         discountTotal,
         total,
@@ -101,6 +103,7 @@ const OrderEntry = () => {
       setCustomerName('')
       setCustomerAddress('')
       setCustomerPhone('')
+      setNotes('')
       setItems([{ productId: '11kg-roskas', qty: 1 }])
       setApplyDiscount(false)
 
@@ -207,6 +210,17 @@ const OrderEntry = () => {
                   </div>
                 </div>
               )}
+              <div>
+                <div className="relative">
+                  <FileText className="absolute left-3 top-3 text-slate-400" size={18} />
+                  <textarea 
+                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border-none rounded-xl font-medium focus:ring-2 focus:ring-blue-500 transition-shadow min-h-[80px] resize-none" 
+                    placeholder="Order Notes (Optional)" 
+                    value={notes} 
+                    onChange={(e) => setNotes(e.target.value)} 
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

@@ -30,6 +30,7 @@ export type OrderRecord = {
   items: OrderItem[]
   discountTotal: number
   total: number
+  notes?: string
   createdAtISO: string
 }
 

@@ -107,6 +107,12 @@ const ReceiptPrint = () => {
             <div>{order.customerName}{order.isWholesale ? ' (Wholesale)' : ''}</div>
             {order.customerPhone && <div>{order.customerPhone}</div>}
             <div className="whitespace-pre-wrap">{order.customerAddress}</div>
+            {order.notes && (
+              <div className="mt-1 pt-1 border-t border-dotted border-black/30">
+                <div className="font-bold uppercase text-[10px]">Notes:</div>
+                <div className="whitespace-pre-wrap italic">{order.notes}</div>
+              </div>
+            )}
           </div>
           
           <div className="border-t border-dashed border-black py-2 mb-2">
