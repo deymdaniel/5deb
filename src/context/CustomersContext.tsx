@@ -68,6 +68,7 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Create or update a customer when an order is placed
   const upsertCustomer = useCallback(async (name: string, address: string, phone: string) => {
+    if (!name.trim()) return
     const nameKey = name.trim().toLowerCase()
     const existing = customers.find((c) => c.name.trim().toLowerCase() === nameKey)
 

@@ -113,7 +113,9 @@ const OrderEntry = () => {
       setApplyDiscount(false)
 
       navigate(`/receipt/${newOrderId}`)
-      upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim())
+      if (orderType === 'delivery') {
+        upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim())
+      }
     } catch (error: any) {
       console.error('Failed to create order:', error)
       alert(`Failed to save order: ${error.message || 'Unknown error'}. Check console for details.`)

@@ -70,7 +70,7 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newOrder: OrderRecord = {
       ...orderData,
       id,
-      status: 'pending',
+      status: orderData.orderType === 'pickup' ? 'completed' : 'pending',
       createdAtISO: new Date().toISOString(),
     }
     await setDoc(doc(db, 'orders', id), newOrder)
