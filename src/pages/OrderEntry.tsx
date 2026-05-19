@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag, FileText } from 'lucide-react'
+import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag, FileText, X } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
@@ -28,7 +28,7 @@ const OrderEntry = () => {
     if (!customerName && !customerPhone) return []
     const query = customerName || customerPhone
     if (query.length < 2) return []
-    return searchCustomers(query).slice(0, 5)
+    return searchCustomers(query).slice(0, 8)
   }, [customerName, customerPhone, searchCustomers])
 
   // Detect wholesale customer
@@ -163,33 +163,43 @@ const OrderEntry = () => {
 
                 {/* Auto-suggest Dropdown */}
                 {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute z-20 left-0 right-0 mt-2 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden">
-                    <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase">
-                      Suggested Customers
-                    </div>
-                    {suggestions.map((sug, i) => (
+                  <div className="absolute z-20 left-0 right-0 mt-2 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden flex flex-col">
+                    <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase flex justify-between items-center shrink-0">
+                      <span>Suggested Customers</span>
                       <button
-                        key={i}
-                        className="w-full text-left px-4 py-3 hover:bg-blue-50 focus:bg-blue-50 transition-colors border-b border-slate-50 last:border-0"
-                        onClick={() => {
-                          setCustomerName(sug.name)
-                          setCustomerAddress(sug.address)
-                          if (sug.phone) setCustomerPhone(sug.phone)
-                          setShowSuggestions(false)
-                        }}
+                        type="button"
+                        onClick={() => setShowSuggestions(false)}
+                        className="flex items-center gap-1 text-slate-400 hover:text-slate-600 bg-white hover:bg-slate-200 border border-slate-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-800">{sug.name}</span>
-                          {sug.isWholesale && (
-                            <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">WHOLESALE</span>
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-500 flex gap-2 mt-0.5">
-                          {sug.phone && <span className="flex items-center gap-0.5"><Phone size={10} /> {sug.phone}</span>}
-                          {sug.address && <span className="flex items-center gap-0.5 truncate"><MapPin size={10} /> {sug.address}</span>}
-                        </div>
+                        <X size={12} /> Close
                       </button>
-                    ))}
+                    </div>
+                    <div className="max-h-64 overflow-y-auto">
+                      {suggestions.map((sug, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          className="w-full text-left px-4 py-3 hover:bg-blue-50 focus:bg-blue-50 transition-colors border-b border-slate-50 last:border-0"
+                          onClick={() => {
+                            setCustomerName(sug.name)
+                            setCustomerAddress(sug.address)
+                            if (sug.phone) setCustomerPhone(sug.phone)
+                            setShowSuggestions(false)
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-800">{sug.name}</span>
+                            {sug.isWholesale && (
+                              <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">WHOLESALE</span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-500 flex gap-2 mt-0.5">
+                            {sug.phone && <span className="flex items-center gap-0.5"><Phone size={10} /> {sug.phone}</span>}
+                            {sug.address && <span className="flex items-center gap-0.5 truncate"><MapPin size={10} /> {sug.address}</span>}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
