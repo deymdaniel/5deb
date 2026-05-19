@@ -1,6 +1,14 @@
 import { BRANCHES } from './branches'
 
-export const DEFAULT_PRODUCTS = [
+export type Product = {
+  id: string
+  name: string
+  basePrice: number
+  isCustom?: boolean
+  isHidden?: boolean
+}
+
+export const DEFAULT_PRODUCTS: Product[] = [
   { id: '2.7kg', name: '2.7kg Superkalan', basePrice: 300 },
   { id: '5kg', name: '5kg Half', basePrice: 450 },
   { id: '11kg-roskas', name: '11kg (Rising Sun) De Roskas', basePrice: 800 },

@@ -1,15 +1,20 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
-import { DEFAULT_PRICES, DEFAULT_WHOLESALE_PRICES, DEFAULT_DISCOUNTS, type BranchPrices } from '../lib/prices'
+import { DEFAULT_PRICES, DEFAULT_WHOLESALE_PRICES, DEFAULT_DISCOUNTS, DEFAULT_PRODUCTS, type BranchPrices, type Product } from '../lib/prices'
 
 type PricesContextType = {
   prices: Record<string, BranchPrices>
   wholesalePrices: BranchPrices
   discounts: Record<string, number>
+  customProducts: Product[]
+  allProducts: Product[]
+  activeProducts: Product[]
   updatePrice: (branchId: string, productId: string, newPrice: number) => void
   updateWholesalePrice: (productId: string, newPrice: number) => void
   updateDiscount: (productId: string, amount: number) => void
+  addCustomProduct: (product: Product) => void
+  updateCustomProduct: (productId: string, updates: Partial<Product>) => void
 }
 
 const PricesContext = createContext<PricesContextType | undefined>(undefined)
@@ -18,6 +23,7 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [prices, setPrices] = useState<Record<string, BranchPrices>>(DEFAULT_PRICES)
   const [wholesalePrices, setWholesalePrices] = useState<BranchPrices>(DEFAULT_WHOLESALE_PRICES)
   const [discounts, setDiscounts] = useState<Record<string, number>>(DEFAULT_DISCOUNTS)
+  const [customProducts, setCustomProducts] = useState<Product[]>([])
 
   useEffect(() => {
     const unsubscribe = onSnapshot(doc(db, 'settings', 'prices'), (snap) => {
@@ -41,6 +47,11 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Discounts
         if (data.discounts) {
           setDiscounts({ ...DEFAULT_DISCOUNTS, ...data.discounts })
+        }
+
+        // Custom Products
+        if (data.customProducts) {
+          setCustomProducts(data.customProducts)
         }
       }
     })
@@ -77,14 +88,38 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     })
   }, [saveToFirestore])
 
+  const addCustomProduct = useCallback((product: Product) => {
+    setCustomProducts(prev => {
+      const next = [...prev, product]
+      saveToFirestore({ customProducts: next })
+      return next
+    })
+  }, [saveToFirestore])
+
+  const updateCustomProduct = useCallback((productId: string, updates: Partial<Product>) => {
+    setCustomProducts(prev => {
+      const next = prev.map(p => p.id === productId ? { ...p, ...updates } : p)
+      saveToFirestore({ customProducts: next })
+      return next
+    })
+  }, [saveToFirestore])
+
+  const allProducts = useMemo(() => [...DEFAULT_PRODUCTS, ...customProducts], [customProducts])
+  const activeProducts = useMemo(() => allProducts.filter(p => !p.isHidden), [allProducts])
+
   const value = useMemo(() => ({
     prices,
     wholesalePrices,
     discounts,
+    customProducts,
+    allProducts,
+    activeProducts,
     updatePrice,
     updateWholesalePrice,
     updateDiscount,
-  }), [prices, wholesalePrices, discounts, updatePrice, updateWholesalePrice, updateDiscount])
+    addCustomProduct,
+    updateCustomProduct,
+  }), [prices, wholesalePrices, discounts, customProducts, allProducts, activeProducts, updatePrice, updateWholesalePrice, updateDiscount, addCustomProduct, updateCustomProduct])
 
   return (
     <PricesContext.Provider value={value}>

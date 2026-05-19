@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { Tag, Store, Percent, ChevronDown, ChevronUp, User } from 'lucide-react'
+import { Tag, Store, Percent, ChevronDown, ChevronUp, User, Plus, Trash2 } from 'lucide-react'
 import { BRANCHES } from '../lib/branches'
-import { DEFAULT_PRODUCTS } from '../lib/prices'
 import { usePrices } from '../context/PricesContext'
 import { useCustomers } from '../context/CustomersContext'
 
@@ -53,10 +52,13 @@ const PriceInput = ({
 }
 
 const PriceSettings = () => {
-  const { prices, wholesalePrices, discounts, updatePrice, updateWholesalePrice, updateDiscount } = usePrices()
+  const { prices, wholesalePrices, discounts, updatePrice, updateWholesalePrice, updateDiscount, activeProducts, customProducts, addCustomProduct, updateCustomProduct } = usePrices()
   const { customers } = useCustomers()
   
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(['bahay']))
+  
+  const [newProdName, setNewProdName] = useState('')
+  const [newProdPrice, setNewProdPrice] = useState('0')
 
   const wholesaleCustomers = customers.filter(c => c.isWholesale)
 
@@ -98,7 +100,7 @@ const PriceSettings = () => {
           </button>
           {openSections.has(branch.id) && (
             <div className="mt-1 bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
-              {DEFAULT_PRODUCTS.map((prod) => (
+              {activeProducts.map((prod) => (
                 <div key={prod.id} className="flex items-center justify-between gap-4 py-3 border-b border-slate-50 last:border-0">
                   <span className="text-base font-bold text-slate-800 min-w-0">{prod.name}</span>
                   <PriceInput
@@ -134,7 +136,7 @@ const PriceSettings = () => {
         {openSections.has('wholesale') && (
           <div className="mt-1 space-y-3">
             <div className="bg-white rounded-2xl shadow-sm border border-purple-100 p-5">
-              {DEFAULT_PRODUCTS.map((prod) => (
+              {activeProducts.map((prod) => (
                 <div key={prod.id} className="flex items-center justify-between gap-4 py-3 border-b border-slate-50 last:border-0">
                   <span className="text-base font-bold text-slate-800 min-w-0">{prod.name}</span>
                   <PriceInput
@@ -178,6 +180,103 @@ const PriceSettings = () => {
         )}
       </div>
 
+      {/* Custom Products Settings */}
+      <div>
+        <button
+          onClick={() => toggleSection('customProducts')}
+          className="w-full flex items-center justify-between p-4 md:p-5 rounded-2xl bg-white shadow-sm border border-slate-100 hover:border-slate-200 transition-all"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-blue-500">
+              <Plus size={20} className="text-white" />
+            </div>
+            <div className="text-left">
+              <h3 className="text-lg font-bold text-slate-800">Custom Items</h3>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">Manage Extra Products</p>
+            </div>
+          </div>
+          <div className="text-slate-400">
+            {openSections.has('customProducts') ? <ChevronUp size={22} /> : <ChevronDown size={22} />}
+          </div>
+        </button>
+        {openSections.has('customProducts') && (
+          <div className="mt-1 bg-white rounded-2xl shadow-sm border border-blue-100 p-5 space-y-4">
+            
+            <div className="flex gap-2 mb-4">
+              <input
+                className="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-500"
+                placeholder="Item Name (e.g. Gasket)"
+                value={newProdName}
+                onChange={e => setNewProdName(e.target.value)}
+              />
+              <input
+                className="w-24 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-blue-500 text-right"
+                placeholder="Price"
+                type="number"
+                inputMode="numeric"
+                value={newProdPrice}
+                onChange={e => setNewProdPrice(e.target.value)}
+              />
+              <button
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl"
+                onClick={() => {
+                  if(newProdName.trim() && !isNaN(Number(newProdPrice))) {
+                    addCustomProduct({
+                      id: `custom-${Date.now()}`,
+                      name: newProdName.trim(),
+                      basePrice: Number(newProdPrice),
+                      isCustom: true,
+                      isHidden: false
+                    })
+                    setNewProdName('')
+                    setNewProdPrice('0')
+                  }
+                }}
+              >
+                Add
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {customProducts.filter(p => !p.isHidden).map((prod) => (
+                <div key={prod.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100 gap-3">
+                  <div className="flex-1 w-full relative">
+                    <input 
+                      value={prod.name}
+                      onChange={(e) => updateCustomProduct(prod.id, { name: e.target.value })}
+                      className="w-full bg-transparent font-bold text-slate-800 border-b border-transparent focus:border-blue-300 focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="font-bold text-slate-500 text-sm">Base ₱</span>
+                      <input 
+                        type="number"
+                        inputMode="numeric"
+                        value={prod.basePrice}
+                        onChange={(e) => updateCustomProduct(prod.id, { basePrice: Number(e.target.value) })}
+                        className="w-20 px-2 py-1 bg-white border border-slate-200 rounded-lg text-right font-bold focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      />
+                    </div>
+                    <button 
+                      onClick={() => updateCustomProduct(prod.id, { isHidden: true })}
+                      className="p-2 bg-white border border-red-200 text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-auto"
+                      title="Delete Product"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {customProducts.filter(p => !p.isHidden).length === 0 && (
+                <div className="text-center text-slate-400 py-2 text-sm font-medium">No custom items added yet.</div>
+              )}
+            </div>
+
+          </div>
+        )}
+      </div>
+
       {/* Discount Settings */}
       <div>
         <button
@@ -202,7 +301,7 @@ const PriceSettings = () => {
             <p className="text-sm text-slate-500 font-medium mb-4">
               Set the peso discount per tank. Staff can toggle this on/off per order. Does not apply to wholesale customers.
             </p>
-            {DEFAULT_PRODUCTS.map((prod) => (
+            {activeProducts.map((prod) => (
               <div key={prod.id} className="flex items-center justify-between gap-4 py-3 border-b border-slate-50 last:border-0">
                 <span className="text-base font-bold text-slate-800 min-w-0">{prod.name}</span>
                 <PriceInput

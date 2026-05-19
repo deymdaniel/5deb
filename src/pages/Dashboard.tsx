@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { TrendingUp, Target, Coins, Archive, Clock, Store, Printer, AlertCircle, ClipboardList, X, ChevronDown, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { DEFAULT_GOAL, BRANCHES } from '../lib/branches'
-import { DEFAULT_PRODUCTS } from '../lib/prices'
 import { useOrders, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
@@ -14,10 +13,17 @@ const Dashboard = () => {
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
   const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType, deleteOrder } = useOrders()
-  const { prices } = usePrices()
+  const { prices, activeProducts } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
   const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null)
+  
+  // Force re-render every minute to keep overdue tags fresh
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 60000)
+    return () => clearInterval(interval)
+  }, [])
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
@@ -58,21 +64,34 @@ const Dashboard = () => {
     setConfirmDeleteOrderId(null)
   }
 
-  const OrderCard = ({ o }: { o: any }) => (
-    <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-colors ${o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'}`}>
+  const OrderCard = ({ o }: { o: any }) => {
+    const ageMs = now - new Date(o.createdAtISO).getTime()
+    const isPending = o.status === 'pending'
+    const isOverdue = isPending && ageMs > 60 * 60 * 1000
+    const isWarning = isPending && ageMs > 30 * 60 * 1000 && !isOverdue
+
+    let cardStyle = 'border-slate-200 hover:border-blue-300'
+    if (o.status === 'cancelled') cardStyle = 'border-red-200 opacity-70'
+    else if (isOverdue) cardStyle = 'border-red-500 shadow-md shadow-red-100 ring-1 ring-red-500'
+    else if (isWarning) cardStyle = 'border-orange-400 shadow-md shadow-orange-100'
+
+    return (
+    <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all ${cardStyle}`}>
       
       {/* Header */}
-      <div className="p-4 border-b border-slate-100 flex justify-between items-start bg-white">
+      <div className={`p-4 border-b flex justify-between items-start ${isOverdue ? 'bg-red-50/50 border-red-100' : isWarning ? 'bg-orange-50/50 border-orange-100' : 'bg-white border-slate-100'}`}>
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
             {o.isWholesale && (
               <span className="text-[9px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">W/S</span>
             )}
+            {isOverdue && <span className="text-[9px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full animate-pulse">OVERDUE</span>}
+            {isWarning && <span className="text-[9px] font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded-full">WAITING</span>}
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold text-blue-600 mt-1.5">
             <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
-            <span className="flex items-center gap-1 text-slate-400"><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-500' : isWarning ? 'text-orange-500' : 'text-slate-400'}`}><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
         </div>
         <div className="text-right shrink-0">
@@ -174,7 +193,8 @@ const Dashboard = () => {
         </div>
       )}
     </div>
-  )
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -236,7 +256,7 @@ const Dashboard = () => {
 
           <div className="p-4">
             <div className="space-y-2">
-              {DEFAULT_PRODUCTS.map((prod) => (
+              {activeProducts.map((prod) => (
                 <div key={prod.id} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
                   <span className="font-bold text-base text-slate-800">{prod.name}</span>
                   <span className="font-black text-lg text-blue-700">₱{(prices[priceListBranchId]?.[prod.id] || prod.basePrice).toLocaleString()}</span>

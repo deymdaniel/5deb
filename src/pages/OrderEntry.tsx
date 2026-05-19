@@ -5,11 +5,10 @@ import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
 import { usePrices } from '../context/PricesContext'
-import { DEFAULT_PRODUCTS } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
-  const { prices, wholesalePrices, discounts } = usePrices()
+  const { prices, wholesalePrices, discounts, activeProducts } = usePrices()
   const { createOrder } = useOrders()
   const { searchCustomers, upsertCustomer, getCustomerByName } = useCustomers()
   const navigate = useNavigate()
@@ -50,7 +49,8 @@ const OrderEntry = () => {
     let sub = 0
     let disc = 0
     for (const it of items) {
-      const unitPrice = activePrices[it.productId] || 0
+      const p = activeProducts.find((d) => d.id === it.productId)
+      const unitPrice = activePrices[it.productId] ?? p?.basePrice ?? 0
       const lineSubtotal = unitPrice * it.qty
       sub += lineSubtotal
       if (applyDiscount && !isWholesale) {
@@ -59,13 +59,13 @@ const OrderEntry = () => {
       }
     }
     return { subtotal: sub, discountTotal: disc, total: sub - disc }
-  }, [items, activePrices, applyDiscount, isWholesale, discounts])
+  }, [items, activePrices, applyDiscount, isWholesale, discounts, activeProducts])
 
   const saveOrder = async () => {
     const normalizedItems = items
       .map((it) => {
-        const p = DEFAULT_PRODUCTS.find((d) => d.id === it.productId)
-        const unitPrice = activePrices[it.productId] || 0
+        const p = activeProducts.find((d) => d.id === it.productId)
+        const unitPrice = activePrices[it.productId] ?? p?.basePrice ?? 0
         if (!p || it.qty <= 0) return null
         const discountPerUnit = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
         return {
@@ -232,7 +232,8 @@ const OrderEntry = () => {
             
             <div className="space-y-3">
               {items.map((it, idx) => {
-                const unitPrice = activePrices[it.productId] || 0
+                const pInfo = activeProducts.find((d) => d.id === it.productId)
+                const unitPrice = activePrices[it.productId] ?? pInfo?.basePrice ?? 0
                 const discAmt = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
                 return (
                   <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
@@ -246,8 +247,8 @@ const OrderEntry = () => {
                           setItems(newItems)
                         }}
                       >
-                        {DEFAULT_PRODUCTS.map((p) => {
-                          const price = activePrices[p.id] || 0
+                        {activeProducts.map((p) => {
+                          const price = activePrices[p.id] ?? p.basePrice ?? 0
                           return (
                             <option key={p.id} value={p.id}>{p.name} (₱{price})</option>
                           )
