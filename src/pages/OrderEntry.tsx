@@ -19,6 +19,7 @@ const OrderEntry = () => {
   const [customerAddress, setCustomerAddress] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [notes, setNotes] = useState('')
+  const [handledBy, setHandledBy] = useState('')
   const [items, setItems] = useState([{ productId: '11kg-roskas', qty: 1 }])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [applyDiscount, setApplyDiscount] = useState(false)
@@ -79,7 +80,9 @@ const OrderEntry = () => {
       })
       .filter((it): it is NonNullable<typeof it> => it !== null)
 
-    if (!customerName.trim() || (orderType === 'delivery' && !customerAddress.trim()) || normalizedItems.length === 0) {
+    const finalCustomerName = (orderType === 'pickup' && !customerName.trim()) ? 'Walk-in' : customerName.trim()
+
+    if (!finalCustomerName || (orderType === 'delivery' && !customerAddress.trim()) || normalizedItems.length === 0) {
       alert('Please fill customer details and at least one valid item.')
       return
     }
@@ -88,13 +91,14 @@ const OrderEntry = () => {
       const newOrderId = await createOrder({
         branchId: branch.id,
         branchName: branch.name,
-        customerName: customerName.trim(),
+        customerName: finalCustomerName,
         customerAddress: customerAddress.trim(),
         customerPhone: customerPhone.trim(),
         orderType,
         paymentType,
         isWholesale,
         notes: notes.trim(),
+        handledBy: handledBy.trim(),
         items: normalizedItems,
         discountTotal,
         total,
@@ -104,6 +108,7 @@ const OrderEntry = () => {
       setCustomerAddress('')
       setCustomerPhone('')
       setNotes('')
+      setHandledBy('')
       setItems([{ productId: '11kg-roskas', qty: 1 }])
       setApplyDiscount(false)
 
@@ -197,6 +202,19 @@ const OrderEntry = () => {
                   />
                 </div>
               </div>
+              {orderType === 'pickup' && (
+                <div>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input 
+                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border-none rounded-xl font-medium focus:ring-2 focus:ring-blue-500 transition-shadow" 
+                      placeholder="Courier / Handled By (Optional)" 
+                      value={handledBy} 
+                      onChange={(e) => setHandledBy(e.target.value)} 
+                    />
+                  </div>
+                </div>
+              )}
               {orderType === 'delivery' && (
                 <div>
                   <div className="relative">

@@ -161,6 +161,12 @@ const ReceiptPrint = () => {
                <span className="uppercase">Type</span>
                <span className="uppercase">{order.orderType}</span>
              </div>
+             {order.handledBy && (
+              <div className="flex justify-between items-center text-[10px] mt-0.5">
+                <span className="uppercase">Handled By</span>
+                <span className="uppercase">{order.handledBy}</span>
+              </div>
+             )}
           </div>
 
           <div className="text-center text-[10px] pb-8 mb-4 border-b-0">

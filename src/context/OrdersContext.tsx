@@ -31,6 +31,7 @@ export type OrderRecord = {
   discountTotal: number
   total: number
   notes?: string
+  handledBy?: string
   createdAtISO: string
 }
 

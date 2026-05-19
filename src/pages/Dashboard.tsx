@@ -97,6 +97,7 @@ const Dashboard = () => {
         <div className="text-right shrink-0">
           <div className="font-black text-xl text-slate-800">₱{o.total}</div>
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">{o.orderType}</div>
+          {o.handledBy && <div className="text-[9px] font-bold text-blue-500 uppercase tracking-wider mt-0.5">{o.handledBy}</div>}
         </div>
       </div>
 
