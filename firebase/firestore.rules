@@ -1,21 +1,44 @@
-// Firestore rules (draft) — enforce role-based access: staff vs admin
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Helper function to read the logged-in user's data
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    // Checks if the user is an admin
+    function isAdmin() {
+      return request.auth != null && getUserData().role == 'admin';
+    }
+
+    // Checks if the user is staff or admin
+    function isStaffOrAdmin() {
+      return request.auth != null && (getUserData().role == 'staff' || getUserData().role == 'admin');
+    }
+
+    // Users collection: read own user record, write blocked (only via server tools)
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false; // only admins through server-side tools
+      allow write: if false;
     }
 
+    // Orders collection: read/create/update for staff/admins, delete for admins only
     match /orders/{orderId} {
-      allow create: if request.auth != null; // clients may create orders
-      allow read: if request.auth != null;
-      allow update, delete: if false; // prevent client-side mutation
+      allow create: if request.auth != null && isStaffOrAdmin();
+      allow read: if request.auth != null && isStaffOrAdmin();
+      allow update: if request.auth != null && isStaffOrAdmin();
+      allow delete: if request.auth != null && isAdmin();
     }
 
-    match /priceSettings/{doc} {
-      allow read: if request.auth != null;
-      allow write: if false; // admin-only write via server or admin UI
+    // Settings collection: read for staff/admins, write for admins only
+    match /settings/{doc} {
+      allow read: if request.auth != null && isStaffOrAdmin();
+      allow write: if request.auth != null && isAdmin();
+    }
+
+    // Customers collection: read/write for staff/admins
+    match /customers/{customerId} {
+      allow read, write: if request.auth != null && isStaffOrAdmin();
     }
   }
 }
