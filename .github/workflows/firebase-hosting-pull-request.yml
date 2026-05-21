@@ -14,6 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
+        env:
+          VITE_FIREBASE_API_KEY: "AIzaSyACyFdJZSKwZHI8heONaT5hyIYEjSdpnDY"
+          VITE_FIREBASE_AUTH_DOMAIN: "deb-marketing.firebaseapp.com"
+          VITE_FIREBASE_PROJECT_ID: "deb-marketing"
+          VITE_FIREBASE_STORAGE_BUCKET: "deb-marketing.firebasestorage.app"
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "214908067131"
+          VITE_FIREBASE_APP_ID: "1:214908067131:web:94103dde0c7b6ca9ac2b1e"
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
