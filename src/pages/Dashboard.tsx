@@ -16,15 +16,67 @@ const Dashboard = () => {
   const { prices, activeProducts } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
   const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
-  const [dashboardFilter, setDashboardFilter] = useState<string>(user?.role === 'admin' ? 'all' : branch.id)
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null)
   
+  // Accordion state for admin branches
+  const [openAdminBranches, setOpenAdminBranches] = useState<Record<string, boolean>>({
+    bahay: false,
+    'pasig-line': false,
+    'project-4': false,
+  })
+
   // Force re-render every minute to keep overdue tags fresh
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 60000)
     return () => clearInterval(interval)
   }, [])
+
+  const formattedDate = useMemo(() => {
+    return new Date().toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  }, [])
+
+  const toggleAdminBranch = (id: string) => {
+    setOpenAdminBranches(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }))
+  }
+
+  // Admin grouped branch data
+  const adminBranchData = useMemo(() => {
+    return BRANCHES.map(b => {
+      const branchOrders = orders
+        .filter(o => o.branchId === b.id && o.status !== 'cancelled' && (o.status === 'pending' || o.paymentType === 'credit'))
+        .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+      const pending = branchOrders.filter(o => o.status === 'pending')
+      const unpaid = branchOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
+      return {
+        branch: b,
+        pending,
+        unpaid,
+        totalCount: branchOrders.length
+      }
+    })
+  }, [orders])
+
+  // Staff single branch data
+  const staffPendingOrders = useMemo(() => {
+    return orders
+      .filter(o => o.branchId === branch.id && o.status === 'pending')
+      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  }, [branch.id, orders])
+
+  const staffUnpaidOrders = useMemo(() => {
+    return orders
+      .filter(o => o.branchId === branch.id && o.status !== 'pending' && o.paymentType === 'credit')
+      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  }, [branch.id, orders])
 
   const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
 
@@ -33,22 +85,6 @@ const Dashboard = () => {
   const todayValidOrders = useMemo(() => todayOrders.filter(o => o.status !== 'cancelled'), [todayOrders])
   const totalEarned = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.total, 0), [todayValidOrders])
   const totalTanks = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayValidOrders])
-
-  const activeFilterBranchId = user?.role === 'admin' ? dashboardFilter : branch.id
-
-  // Active Orders for this user — exclude cancelled orders entirely
-  const activeOrders = useMemo(() => {
-    let all = orders
-    if (activeFilterBranchId !== 'all') {
-      all = all.filter(o => o.branchId === activeFilterBranchId)
-    }
-    return all
-      .filter(o => o.status !== 'cancelled' && (o.status === 'pending' || o.paymentType === 'credit'))
-      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [activeFilterBranchId, orders])
-
-  const pendingOrders = activeOrders.filter(o => o.status === 'pending')
-  const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
 
   const handleStatusChange = (id: string, newStatus: OrderStatus) => {
     updateOrderStatus(id, newStatus)
@@ -79,124 +115,139 @@ const Dashboard = () => {
     else if (isWarning) cardStyle = 'border-orange-400 shadow-md shadow-orange-100'
 
     return (
-    <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all ${cardStyle}`}>
-      
-      {/* Header */}
-      <div className={`p-4 border-b flex justify-between items-start ${isOverdue ? 'bg-red-50/50 border-red-100' : isWarning ? 'bg-orange-50/50 border-orange-100' : 'bg-white border-slate-100'}`}>
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
-            {o.isWholesale && (
-              <span className="text-[9px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">W/S</span>
-            )}
-            {isOverdue && <span className="text-[9px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded-full animate-pulse">OVERDUE</span>}
-            {isWarning && <span className="text-[9px] font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded-full">WAITING</span>}
+      <div className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all ${cardStyle}`}>
+        {/* Header */}
+        <div className={`p-4 border-b flex justify-between items-start ${isOverdue ? 'bg-red-50/50 border-red-100' : isWarning ? 'bg-orange-50/50 border-orange-100' : 'bg-white border-slate-100'}`}>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-extrabold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
+              {o.isWholesale && (
+                <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">W/S</span>
+              )}
+              {isOverdue && <span className="text-[10px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full animate-pulse">OVERDUE</span>}
+              {isWarning && <span className="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">WAITING</span>}
+            </div>
+            <div className="flex items-center gap-3 text-xs font-bold text-blue-700 mt-1.5">
+              <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
+              <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-600' : isWarning ? 'text-orange-600' : 'text-slate-500'}`}><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-3 text-xs font-semibold text-blue-600 mt-1.5">
-            <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
-            <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-500' : isWarning ? 'text-orange-500' : 'text-slate-400'}`}><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          <div className="text-right shrink-0">
+            <div className="font-black text-xl text-slate-900">₱{o.total}</div>
+            <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1">{o.orderType}</div>
+            {o.handledBy && <div className="text-[10px] font-extrabold text-blue-600 uppercase tracking-wider mt-0.5">{o.handledBy}</div>}
           </div>
         </div>
-        <div className="text-right shrink-0">
-          <div className="font-black text-xl text-slate-800">₱{o.total}</div>
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">{o.orderType}</div>
-          {o.handledBy && <div className="text-[9px] font-bold text-blue-500 uppercase tracking-wider mt-0.5">{o.handledBy}</div>}
-        </div>
-      </div>
 
-      {/* Items */}
-      <div className="p-4 bg-slate-50/50 space-y-2">
-        {o.items.map((item: any) => (
-          <div key={item.productId} className="flex justify-between text-sm">
-            <span className="font-semibold text-slate-800">{item.qty}x {item.productName}</span>
-            <span className="text-slate-800 font-bold">₱{item.lineTotal}</span>
+        {/* Address & Phone for Workers (Accessibility) */}
+        {(o.customerAddress || o.customerPhone) && (
+          <div className="px-4 py-3 bg-blue-50/30 border-b border-slate-100 text-sm space-y-1">
+            {o.customerAddress && (
+              <p className="text-slate-800 font-extrabold leading-tight">
+                📍 {o.customerAddress}
+              </p>
+            )}
+            {o.customerPhone && (
+              <p className="text-slate-700 font-bold">
+                📞 {o.customerPhone}
+              </p>
+            )}
           </div>
-        ))}
-        {(o.discountTotal || 0) > 0 && (
-          <div className="flex justify-between text-sm text-emerald-600 font-semibold pt-1 border-t border-slate-100">
-            <span>Discount</span>
-            <span>-₱{o.discountTotal}</span>
+        )}
+
+        {/* Items */}
+        <div className="p-4 bg-slate-50/50 space-y-2">
+          {o.items.map((item: any) => (
+            <div key={item.productId} className="flex justify-between text-sm">
+              <span className="font-bold text-slate-800">{item.qty}x {item.productName}</span>
+              <span className="text-slate-900 font-black">₱{item.lineTotal}</span>
+            </div>
+          ))}
+          {(o.discountTotal || 0) > 0 && (
+            <div className="flex justify-between text-sm text-emerald-700 font-bold pt-1 border-t border-slate-100">
+              <span>Discount</span>
+              <span>-₱{o.discountTotal}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Controls */}
+        <div className="p-4 border-t border-slate-100 bg-white">
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div>
+              <label className="text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Status</label>
+              <select 
+                className="w-full text-base font-black bg-slate-100 text-slate-800 border-2 border-slate-200 rounded-xl py-3 px-3 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none"
+                value={o.status}
+                onChange={(e) => handleStatusChange(o.id, e.target.value as OrderStatus)}
+              >
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Payment</label>
+              <select 
+                className={`w-full text-base font-black border-2 rounded-xl py-3 px-3 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none ${o.paymentType === 'credit' ? 'border-orange-300 bg-orange-50 text-orange-900' : 'border-slate-200 bg-slate-100 text-slate-800'}`}
+                value={o.paymentType}
+                onChange={(e) => handlePaymentChange(o.id, e.target.value as PaymentType)}
+              >
+                <option value="cash">CASH</option>
+                <option value="gcash">GCASH</option>
+                <option value="credit">CREDIT</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Link 
+              to={`/receipt/${o.id}`}
+              className="flex-1 py-3 bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold rounded-xl flex items-center justify-center gap-2 transition-all text-sm shadow-sm active:scale-95"
+            >
+              <Printer size={18} /> Print
+            </Link>
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => handleDeleteOrder(o.id)}
+                className="px-3.5 py-3 bg-white border-2 border-red-200 hover:bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center transition-all shadow-sm active:scale-95"
+                title="Delete Order"
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Delete Confirmation Modal for Order */}
+        {confirmDeleteOrderId === o.id && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
+              <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
+                <Trash2 size={32} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Order?</h3>
+              <p className="text-slate-500 mb-6">
+                Are you sure you want to completely delete the order from <strong>{o.customerName}</strong>? This action cannot be undone.
+              </p>
+              <div className="flex gap-3 w-full">
+                <button
+                  onClick={() => setConfirmDeleteOrderId(null)}
+                  className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => confirmDelete(o.id)}
+                  className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
-
-      {/* Controls */}
-      <div className="p-4 border-t border-slate-100 bg-white">
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Status</label>
-            <select 
-              className="w-full text-sm font-bold bg-slate-100 text-slate-700 border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer"
-              value={o.status}
-              onChange={(e) => handleStatusChange(o.id, e.target.value as OrderStatus)}
-            >
-              <option value="pending">Pending</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 block">Payment</label>
-            <select 
-              className={`w-full text-sm font-bold border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer ${o.paymentType === 'credit' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'}`}
-              value={o.paymentType}
-              onChange={(e) => handlePaymentChange(o.id, e.target.value as PaymentType)}
-            >
-              <option value="cash">CASH</option>
-              <option value="gcash">GCASH</option>
-              <option value="credit">CREDIT</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <Link 
-            to={`/receipt/${o.id}`}
-            className="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
-          >
-            <Printer size={16} /> Print
-          </Link>
-          {user?.role === 'admin' && (
-            <button
-              onClick={() => handleDeleteOrder(o.id)}
-              className="px-3 py-2.5 bg-white border border-red-200 hover:bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center transition-colors shadow-sm"
-              title="Delete Order"
-            >
-              <Trash2 size={18} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Delete Confirmation Modal for Order */}
-      {confirmDeleteOrderId === o.id && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
-            <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
-              <Trash2 size={32} />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Order?</h3>
-            <p className="text-slate-500 mb-6">
-              Are you sure you want to completely delete the order from <strong>{o.customerName}</strong>? This action cannot be undone.
-            </p>
-            <div className="flex gap-3 w-full">
-              <button
-                onClick={() => setConfirmDeleteOrderId(null)}
-                className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => confirmDelete(o.id)}
-                className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
     )
   }
 
@@ -204,38 +255,26 @@ const Dashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-2 gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Welcome back, {user?.name.split(' ')[0]} 👋</h1>
-          <p className="text-slate-500 font-medium">Here's the delivery quota for today across all branches.</p>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Dashboard</h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-500 font-bold text-sm mt-1">
+            <span>{formattedDate}</span>
+            <span className="text-slate-350">•</span>
+            <span className="text-blue-600 font-extrabold">{user?.name} ({user?.role === 'admin' ? 'Admin' : branch.name})</span>
+          </div>
         </div>
         
         {/* Quick Price List Toggle */}
         <div className="flex gap-2 items-center shrink-0">
-          {user?.role === 'admin' && (
-            <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm h-full">
-              <Store className="text-slate-400" size={16} />
-              <select 
-                className="bg-transparent border-none text-sm font-bold text-slate-700 focus:ring-0 cursor-pointer p-0 pr-4"
-                value={dashboardFilter}
-                onChange={(e) => setDashboardFilter(e.target.value)}
-              >
-                <option value="all">All Branches</option>
-                {BRANCHES.map(b => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          
           <button
             onClick={() => setShowPriceList(!showPriceList)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-5 py-3 rounded-xl font-black text-sm transition-all shrink-0 cursor-pointer ${
               showPriceList
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm'
+                ? 'bg-blue-600 border border-blue-700 text-white shadow-md shadow-blue-500/20'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'
             }`}
           >
             <ClipboardList size={18} />
-            {showPriceList ? 'Hide' : ''} Price List
+            <span>{showPriceList ? 'Hide Price List' : 'View Price List'}</span>
             {!showPriceList && <ChevronDown size={16} />}
           </button>
         </div>
@@ -289,57 +328,145 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Active Workflows */}
-      {(pendingOrders.length > 0 || unpaidOrders.length > 0) && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <AlertCircle className="text-blue-500" size={20} /> Action Required
+      {/* Active Workflows (Branch Accordions for Admin, Direct List for Staff) */}
+      {user?.role === 'admin' ? (
+        <div className="space-y-4">
+          <h2 className="text-xl font-black text-slate-900 mb-2 flex items-center gap-2">
+            <AlertCircle className="text-blue-600" size={24} /> Action Required by Branch
           </h2>
-          
-          <div className="space-y-6">
-            {pendingOrders.length > 0 && (
-              <div>
-                <h3 className="text-sm font-bold text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  Pending Deliveries / Pickups ({pendingOrders.length})
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {pendingOrders.map(o => <OrderCard key={o.id} o={o} />)}
-                </div>
+          {adminBranchData.map(({ branch: b, pending, unpaid, totalCount }) => {
+            const isOpen = openAdminBranches[b.id]
+            return (
+              <div key={b.id} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => toggleAdminBranch(b.id)}
+                  className={`w-full flex items-center justify-between p-5 md:p-6 text-left transition-all cursor-pointer bg-white hover:bg-slate-50/50 ${
+                    isOpen ? 'border-b border-slate-100 bg-slate-50/20' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    <div className={`w-12 h-12 rounded-xl ${b.color} text-white flex items-center justify-center font-black text-xl shadow-sm shrink-0`}>
+                      {b.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-xl font-black text-slate-900 leading-tight">{b.name} Branch</h3>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        {totalCount === 0 ? (
+                          <span className="text-emerald-700 bg-emerald-50 border border-emerald-250 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                            ✓ All caught up
+                          </span>
+                        ) : (
+                          <>
+                            {pending.length > 0 && (
+                              <span className="text-orange-700 bg-orange-50 border border-orange-200 text-xs font-black px-3 py-1 rounded-full shadow-sm">
+                                {pending.length} Pending
+                              </span>
+                            )}
+                            {unpaid.length > 0 && (
+                              <span className="text-rose-700 bg-rose-50 border border-rose-200 text-xs font-black px-3 py-1 rounded-full shadow-sm">
+                                {unpaid.length} Unpaid
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-slate-500 ml-4 shrink-0">
+                    <ChevronDown size={26} className={`transition-transform duration-200 ${isOpen ? 'rotate-180 text-blue-600' : ''}`} />
+                  </div>
+                </button>
+                
+                {isOpen && (
+                  <div className="p-5 md:p-6 bg-slate-50/30 border-t border-slate-100 space-y-6">
+                    {totalCount === 0 ? (
+                      <div className="text-center py-8 text-slate-550 font-bold italic bg-white rounded-xl border border-dashed border-slate-200">
+                        No pending deliveries or unpaid accounts.
+                      </div>
+                    ) : (
+                      <>
+                        {pending.length > 0 && (
+                          <div>
+                            <h4 className="text-xs font-black text-orange-655 uppercase tracking-wider mb-3 flex items-center gap-2">
+                              Pending Deliveries & Pickups ({pending.length})
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              {pending.map(o => <OrderCard key={o.id} o={o} />)}
+                            </div>
+                          </div>
+                        )}
+                        {unpaid.length > 0 && (
+                          <div className="pt-2">
+                            <h4 className="text-xs font-black text-rose-655 uppercase tracking-wider mb-3 flex items-center gap-2">
+                              Unpaid Accounts ({unpaid.length})
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                              {unpaid.map(o => <OrderCard key={o.id} o={o} />)}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            )}
-
-            {unpaidOrders.length > 0 && (
-              <div>
-                <h3 className="text-sm font-bold text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  Unpaid Accounts ({unpaidOrders.length})
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {unpaidOrders.map(o => <OrderCard key={o.id} o={o} />)}
-                </div>
-              </div>
-            )}
-          </div>
+            )
+          })}
         </div>
+      ) : (
+        /* Staff single branch display */
+        (staffPendingOrders.length > 0 || staffUnpaidOrders.length > 0) && (
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <h2 className="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+              <AlertCircle className="text-blue-600" size={22} /> Action Required ({branch.name})
+            </h2>
+            
+            <div className="space-y-6">
+              {staffPendingOrders.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-black text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    Pending Deliveries / Pickups ({staffPendingOrders.length})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {staffPendingOrders.map(o => <OrderCard key={o.id} o={o} />)}
+                  </div>
+                </div>
+              )}
+
+              {staffUnpaidOrders.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-black text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    Unpaid Accounts ({staffUnpaidOrders.length})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {staffUnpaidOrders.map(o => <OrderCard key={o.id} o={o} />)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )
       )}
 
       {user?.role === 'admin' && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mt-6">
-          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mt-6">
+          <h2 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
             <Coins className="text-amber-500" size={20} /> Today's Financial Summary
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <div className="text-slate-500 font-bold uppercase tracking-wider text-xs mb-1 flex items-center gap-1">
-                <Archive size={14} /> Tanks Sold Today
+            <div className="bg-blue-50/50 p-5 rounded-2xl border border-blue-200/85 shadow-sm">
+              <div className="text-blue-800 font-black uppercase tracking-wider text-xs sm:text-sm mb-2 flex items-center gap-1.5">
+                <Archive size={16} /> Tanks Sold Today
               </div>
-              <div className="text-2xl font-black text-slate-800">{totalTanks}</div>
+              <div className="text-4xl font-black text-slate-800">{totalTanks}</div>
             </div>
             
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <div className="text-slate-500 font-bold uppercase tracking-wider text-xs mb-1 flex items-center gap-1">
-                <TrendingUp size={14} /> Gross Earnings
+            <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-200/85 shadow-sm">
+              <div className="text-emerald-800 font-black uppercase tracking-wider text-xs sm:text-sm mb-2 flex items-center gap-1.5">
+                <TrendingUp size={16} /> Gross Earnings
               </div>
-              <div className="text-2xl font-black text-emerald-600">₱{totalEarned.toLocaleString()}</div>
+              <div className="text-4xl font-black text-emerald-700">₱{totalEarned.toLocaleString()}</div>
             </div>
           </div>
         </div>
@@ -348,7 +475,6 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {deliveryByBranch.map((entry) => {
           const pct = Math.min(100, Math.round((entry.count / goal) * 100))
-          // Different colors based on progress
           let colorClass = 'bg-blue-accent'
           let fillClass = 'bg-blue-500'
           if (pct >= 100) { colorClass = 'bg-emerald-50'; fillClass = 'bg-emerald-500' }
@@ -356,7 +482,7 @@ const Dashboard = () => {
           else { colorClass = 'bg-red-50'; fillClass = 'bg-red-500' }
 
           return (
-            <div key={entry.branch.id} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div key={entry.branch.id} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className={`w-3 h-3 rounded-full ${entry.branch.color}`} />

@@ -20,6 +20,7 @@ export default function Layout({ children }: LayoutProps) {
   useEffect(() => {
     let startY = 0
     let pulling = false
+    let activeProgress = 0
     
     const handleTouchStart = (e: TouchEvent) => {
       if (window.scrollY === 0) {
@@ -34,25 +35,31 @@ export default function Layout({ children }: LayoutProps) {
       const diff = currentY - startY
       
       if (diff > 0) {
-        const progress = Math.min((diff / 150) * 100, 100)
-        setPullProgress(progress)
-        
-        if (progress >= 100 && !isRefreshing) {
-          pulling = false
-          setIsRefreshing(true)
-          setPullProgress(0)
-          window.location.reload()
+        if (e.cancelable) {
+          e.preventDefault()
         }
+        const progress = Math.min((diff / 130) * 100, 100)
+        activeProgress = progress
+        setPullProgress(progress)
       }
     }
     
     const handleTouchEnd = () => {
       pulling = false
-      setPullProgress(0)
+      if (activeProgress >= 95 && !isRefreshing) {
+        setIsRefreshing(true)
+        setPullProgress(100)
+        setTimeout(() => {
+          window.location.reload()
+        }, 800)
+      } else {
+        setPullProgress(0)
+      }
+      activeProgress = 0
     }
     
     document.addEventListener('touchstart', handleTouchStart, { passive: true })
-    document.addEventListener('touchmove', handleTouchMove, { passive: true })
+    document.addEventListener('touchmove', handleTouchMove, { passive: false })
     document.addEventListener('touchend', handleTouchEnd, { passive: true })
     
     return () => {
@@ -89,21 +96,13 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-slate-50 relative pb-20 md:pb-0 font-sans text-slate-800">
       
-      {/* Pull to Refresh Visual Indicator (Mobile Only) */}
-      <div 
-        className="md:hidden fixed top-0 left-0 right-0 flex justify-center z-50 pointer-events-none transition-transform"
-        style={{ transform: `translateY(${pullProgress > 0 ? pullProgress * 0.5 : -100}px)`, opacity: pullProgress / 100 }}
-      >
-        <div className="bg-white rounded-full shadow-lg p-2 border border-slate-100 flex items-center justify-center">
-          <RefreshCw className={`text-blue-500 ${isRefreshing ? 'animate-spin' : ''}`} size={24} style={{ transform: `rotate(${pullProgress * 3.6}deg)` }} />
-        </div>
-      </div>
+
 
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-r shadow-sm fixed top-0 bottom-0 left-0 print:hidden">
         <div className="p-6">
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">LPG System</h1>
+          <h1 className="text-2xl font-black text-blue-900 tracking-tight">5DEB Marketing</h1>
         </div>
 
         {isAdmin ? (
@@ -199,14 +198,15 @@ export default function Layout({ children }: LayoutProps) {
       </aside>
 
       {/* Mobile Header */}
-      <header className="md:hidden bg-white border-b sticky top-0 z-20 shadow-sm flex items-center justify-between p-4 print:hidden">
-        <h1 className="text-xl font-bold text-slate-800 tracking-tight">LPG System</h1>
+      <header className="md:hidden bg-white border-b sticky top-0 z-25 shadow-sm flex items-center justify-between p-4 print:hidden">
+        <h1 className="text-xl font-black text-blue-900 tracking-tight">5DEB Marketing</h1>
         
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-3 py-2 border border-slate-200">
+            <div className={`w-3.5 h-3.5 rounded-full shadow-inner shrink-0 ${branch.color}`}></div>
             {isAdmin ? (
               <select
-                className="text-xs font-bold bg-slate-100 rounded py-1.5 px-2 border-0 outline-none text-slate-700 max-w-[80px]"
+                className="text-sm font-black bg-transparent border-0 outline-none text-slate-800 p-0 pr-6 cursor-pointer focus:ring-0"
                 value={branch.id}
                 onChange={(e) => {
                   const found = BRANCHES.find((b) => b.id === e.target.value)
@@ -218,22 +218,45 @@ export default function Layout({ children }: LayoutProps) {
                 ))}
               </select>
             ) : (
-              <div className="text-xs font-bold text-slate-700 bg-slate-100 rounded py-1.5 px-2">
+              <span className="text-sm font-black text-slate-800">
                 {branch.name}
-              </div>
+              </span>
             )}
-            <div className={`w-2.5 h-2.5 rounded-full shadow-inner ${branch.color}`}></div>
           </div>
           
-          <button onClick={signOut} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Sign Out">
-            <LogOut size={18} />
+          <button onClick={signOut} className="p-2.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors border border-slate-200 bg-slate-50" title="Sign Out">
+            <LogOut size={20} />
           </button>
         </div>
       </header>
 
+      {/* Mobile Pull-to-Refresh Visual Indicator (Positioned below Header) */}
+      <div 
+        className="md:hidden fixed left-0 right-0 flex justify-center z-15 pointer-events-none transition-all duration-150"
+        style={{ 
+          top: '73px',
+          transform: `translateY(${pullProgress > 0 ? (pullProgress * 0.45 - 20) : -60}px)`,
+          opacity: pullProgress > 0 ? Math.min(pullProgress / 80, 1) : 0 
+        }}
+      >
+        <div className="bg-blue-600 text-white rounded-full shadow-lg px-4 py-2 border border-blue-750 flex items-center gap-2 text-sm font-black shadow-blue-500/20">
+          <RefreshCw className={`shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} size={16} style={isRefreshing ? undefined : { transform: `rotate(${pullProgress * 3.6}deg)` }} />
+          <span>
+            {isRefreshing 
+              ? 'Refreshing...' 
+              : pullProgress >= 95 
+                ? 'Release to refresh' 
+                : 'Pull to refresh'}
+          </span>
+        </div>
+      </div>
+
 
       {/* Main Content Area */}
-      <main className="flex-1 md:ml-64 p-4 md:p-8 w-full max-w-5xl mx-auto pb-8 md:pb-8 print:p-0 print:m-0 print:w-auto print:max-w-none">
+      <main 
+        className="flex-1 md:ml-64 p-4 md:p-8 w-full max-w-5xl mx-auto pb-8 md:pb-8 print:p-0 print:m-0 print:w-auto print:max-w-none transition-transform duration-150 ease-out"
+        style={{ transform: pullProgress > 0 ? `translateY(${pullProgress * 0.45}px)` : 'none' }}
+      >
         {children}
       </main>
 
@@ -248,20 +271,21 @@ export default function Layout({ children }: LayoutProps) {
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-30 flex justify-around items-center h-[72px] px-1 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] print:hidden">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-30 flex justify-around items-center h-[76px] px-1 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] print:hidden">
         {mobileNavItems.map((item) => {
+          const active = isActive(item.path)
           return (
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center justify-center w-full h-full space-y-1.5 transition-colors ${
-                isActive(item.path) ? 'text-blue-600' : 'text-slate-400 hover:text-slate-800'
+              className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
+                active ? 'text-primary' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              <div className={`p-1.5 rounded-xl ${isActive(item.path) ? 'bg-blue-50' : ''}`}>
-                <item.icon size={24} strokeWidth={isActive(item.path) ? 2.5 : 2} />
+              <div className={`p-2 rounded-2xl transition-all ${active ? 'bg-primary-light text-primary' : 'text-slate-400'}`}>
+                <item.icon size={24} strokeWidth={active ? 2.5 : 2} />
               </div>
-              <span className={`text-[10px] ${isActive(item.path) ? 'font-bold' : 'font-medium'}`}>{item.name}</span>
+              <span className={`text-[11px] tracking-wide ${active ? 'font-black' : 'font-semibold'}`}>{item.name}</span>
             </Link>
           )
         })}

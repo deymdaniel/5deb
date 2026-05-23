@@ -60,27 +60,30 @@ const ReceiptPrint = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto space-y-6">
       <div className="mb-6 print:hidden flex flex-col sm:flex-row justify-between items-center gap-4">
          <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Thermal Receipt</h1>
-          <p className="text-slate-500 font-medium">Ready to print for 80mm thermal printers.</p>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Thermal Receipt</h1>
+          <p className="text-slate-500 font-bold text-base mt-1">Ready to print for 80mm thermal printers.</p>
          </div>
-         <div className="flex gap-2">
-           <Link to="/history" className="px-5 py-3 hover:bg-slate-100 font-bold rounded-xl text-slate-500 transition-colors flex items-center gap-2">
+         <div className="flex gap-3 w-full sm:w-auto">
+           <Link 
+             to="/history" 
+             className="flex-1 sm:flex-initial px-5 py-4 border border-slate-200 hover:bg-slate-50 font-black rounded-xl text-slate-700 text-base transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm bg-white active:scale-95"
+           >
              <ArrowLeft size={20} /> History
            </Link>
            <button 
-            onClick={handlePrint} 
-            className="w-full sm:w-auto px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-transform active:scale-95 flex items-center justify-center gap-2"
-          >
-            <Printer size={20} /> Print Receipt
-          </button>
+             onClick={handlePrint} 
+             className="flex-1 sm:flex-initial px-6 py-4 bg-blue-600 hover:bg-blue-700 border border-blue-700 text-white font-black rounded-xl shadow-md shadow-blue-500/20 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-base"
+           >
+             <Printer size={20} /> Print Receipt
+           </button>
          </div>
       </div>
 
       {/* 80mm Print Container */}
-      <div className="bg-white p-6 shadow-sm border border-slate-100 rounded-2xl flex justify-center print:p-0 print:border-none print:shadow-none print:bg-transparent">
+      <div className="bg-white p-6 md:p-10 shadow-sm border border-slate-200 rounded-3xl flex justify-center print:p-0 print:border-none print:shadow-none print:bg-transparent">
         <div 
           className="receipt-print-container font-mono text-black" 
           style={{ width: '302px', fontSize: '14px', lineHeight: '1.4' }}

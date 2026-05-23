@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Printer, Calendar, Clock, Store, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { Printer, Calendar, Clock, Store, ChevronDown, Trash2 } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders, type OrderRecord, type OrderStatus, type PaymentType } from '../context/OrdersContext'
 import { BRANCHES } from '../lib/branches'
@@ -91,16 +91,16 @@ const OrderHistory = () => {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Daily Orders & History</h1>
-          <p className="text-slate-500 font-medium">Count your daily sales and view order history.</p>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Daily Orders & History</h1>
+          <p className="text-slate-500 font-bold text-base mt-1">Count daily sales and review store history.</p>
         </div>
         
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {user?.role === 'admin' && (
-            <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-slate-200">
-              <Store className="text-slate-400 ml-2" size={16} />
+            <div className="flex items-center gap-2.5 bg-white py-3 px-4 rounded-xl border border-slate-200 shadow-sm h-full">
+              <Store className="text-slate-400 shrink-0" size={18} />
               <select 
-                className="bg-transparent border-none text-sm font-bold text-slate-700 focus:ring-0 cursor-pointer p-2"
+                className="bg-transparent border-none text-base font-black text-slate-700 focus:ring-0 cursor-pointer p-0 pr-6 outline-none"
                 value={filterBranchId}
                 onChange={(e) => {
                   setFilterBranchId(e.target.value)
@@ -142,76 +142,100 @@ const OrderHistory = () => {
             {/* Header / Accordion Toggle */}
             <button 
               onClick={() => toggleDate(label)}
-              className="w-full flex flex-col md:flex-row md:justify-between md:items-center p-4 hover:bg-slate-50 transition-colors text-left gap-3"
+              className={`w-full flex flex-col sm:flex-row sm:justify-between sm:items-center p-5 md:p-6 text-left gap-4 transition-all cursor-pointer bg-white ${
+                isExpanded ? 'border-b border-slate-100 bg-slate-50/30' : 'hover:bg-slate-50/50'
+              }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${isExpanded ? 'bg-blue-100 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>
-                  <Calendar size={20} />
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm shrink-0 transition-colors ${
+                  isExpanded ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-500'
+                }`}>
+                  <Calendar size={22} />
                 </div>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">{label}</h3>
-                  <div className="text-xs font-semibold text-emerald-600 mt-0.5">
+                <div className="min-w-0">
+                  <h3 className="text-xl font-black text-slate-900 leading-tight">{label}</h3>
+                  <div className="text-sm font-extrabold text-emerald-600 mt-1">
                     ₱{totalRevenue.toLocaleString()} Earned
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto">
-                <div className="text-sm font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 flex flex-wrap items-center gap-2">
+              <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto shrink-0">
+                <div className="text-sm font-black text-slate-700 bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl flex items-center gap-2">
                   <span>{totalCount} Tanks</span>
                   {displayString && (
                     <>
                       <span className="text-slate-300">|</span>
-                      <span>{displayString}</span>
+                      <span className="text-xs font-bold text-slate-500 truncate max-w-[120px] sm:max-w-none">{displayString}</span>
                     </>
                   )}
                 </div>
-                <div className="text-slate-400">
-                  {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                <div className="text-slate-500">
+                  <ChevronDown size={26} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180 text-blue-600' : ''}`} />
                 </div>
               </div>
             </button>
             
             {/* Expanded Content */}
             {isExpanded && (
-              <div className="p-4 bg-slate-50 border-t border-slate-100">
+              <div className="p-5 md:p-6 bg-slate-50/55 border-t border-slate-100">
                 {dateOrders.length === 0 ? (
-                  <div className="text-center py-6 text-slate-400 font-medium">No history for this day.</div>
+                  <div className="text-center py-8 text-slate-400 font-bold italic bg-white rounded-xl border border-dashed border-slate-200">
+                    No history for this day.
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {dateOrders.map((o) => (
-                      <div key={o.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-colors ${o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'}`}>
+                      <div key={o.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden transition-all ${
+                        o.status === 'cancelled' ? 'border-red-200 opacity-70' : 'border-slate-200 hover:border-blue-300'
+                      }`}>
                         {/* Header */}
                         <div className="p-4 border-b border-slate-100 flex justify-between items-start bg-white">
                           <div>
                             <div className="flex items-center gap-2">
-                              <h3 className="font-bold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
+                              <h3 className="font-extrabold text-lg text-slate-800 leading-tight">{o.customerName}</h3>
                               {o.isWholesale && (
-                                <span className="text-[9px] font-bold text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded-full">W/S</span>
+                                <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">W/S</span>
                               )}
                             </div>
-                            <div className="flex items-center gap-3 text-xs font-semibold text-blue-600 mt-1.5">
+                            <div className="flex items-center gap-3 text-xs font-bold text-blue-700 mt-1.5">
                               <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
                               <span className="flex items-center gap-1 text-slate-400"><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="font-black text-xl text-slate-800">₱{o.total}</div>
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">{o.orderType}</div>
-                            {o.handledBy && <div className="text-[9px] font-bold text-blue-500 uppercase tracking-wider mt-0.5">{o.handledBy}</div>}
+                            <div className="font-black text-xl text-slate-900">₱{o.total}</div>
+                            <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-1">{o.orderType}</div>
+                            {o.handledBy && <div className="text-[10px] font-extrabold text-blue-600 uppercase tracking-wider mt-0.5">{o.handledBy}</div>}
                           </div>
                         </div>
+
+                        {/* Address & Phone for Workers (Accessibility) */}
+                        {(o.customerAddress || o.customerPhone) && (
+                          <div className="px-4 py-3 bg-blue-50/30 border-b border-slate-100 text-sm space-y-1">
+                            {o.customerAddress && (
+                              <p className="text-slate-800 font-extrabold leading-tight">
+                                📍 {o.customerAddress}
+                              </p>
+                            )}
+                            {o.customerPhone && (
+                              <p className="text-slate-700 font-bold">
+                                📞 {o.customerPhone}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Items */}
                         <div className="p-4 bg-slate-50/50 space-y-2">
                           {o.items.map((item: any) => (
                             <div key={item.productId} className="flex justify-between text-sm">
-                              <span className="font-semibold text-slate-800">{item.qty}x {item.productName}</span>
-                              <span className="text-slate-800 font-bold">₱{item.lineTotal}</span>
+                              <span className="font-bold text-slate-800">{item.qty}x {item.productName}</span>
+                              <span className="text-slate-900 font-black">₱{item.lineTotal}</span>
                             </div>
                           ))}
                           {(o.discountTotal || 0) > 0 && (
-                            <div className="flex justify-between text-sm text-emerald-600 font-semibold pt-1 border-t border-slate-100">
+                            <div className="flex justify-between text-sm text-emerald-700 font-bold pt-1 border-t border-slate-100">
                               <span>Discount</span>
                               <span>-₱{o.discountTotal}</span>
                             </div>
@@ -222,9 +246,9 @@ const OrderHistory = () => {
                         <div className="p-4 border-t border-slate-100 bg-white">
                           <div className="grid grid-cols-2 gap-3 mb-4">
                             <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Status</label>
+                              <label className="text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Status</label>
                               <select 
-                                className="w-full text-xs font-bold bg-slate-100 text-slate-700 border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer"
+                                className="w-full text-base font-black bg-slate-100 text-slate-800 border-2 border-slate-200 rounded-xl py-3 px-3 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none"
                                 value={o.status}
                                 onChange={(e) => handleStatusChange(o.id, e.target.value as OrderStatus)}
                               >
@@ -234,9 +258,9 @@ const OrderHistory = () => {
                               </select>
                             </div>
                             <div>
-                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Payment</label>
+                              <label className="text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Payment</label>
                               <select 
-                                className={`w-full text-xs font-bold border-none rounded-lg py-2.5 px-3 focus:ring-0 cursor-pointer ${o.paymentType === 'credit' ? 'bg-orange-100 text-orange-700' : 'bg-slate-100 text-slate-700'}`}
+                                className={`w-full text-base font-black border-2 rounded-xl py-3 px-3 focus:ring-2 focus:ring-blue-500 cursor-pointer outline-none ${o.paymentType === 'credit' ? 'border-orange-300 bg-orange-50 text-orange-900' : 'border-slate-200 bg-slate-100 text-slate-800'}`}
                                 value={o.paymentType}
                                 onChange={(e) => handlePaymentChange(o.id, e.target.value as PaymentType)}
                               >
@@ -250,14 +274,14 @@ const OrderHistory = () => {
                           <div className="flex gap-2">
                             <Link 
                               to={`/receipt/${o.id}`}
-                              className="flex-1 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
+                              className="flex-1 py-3 bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold rounded-xl flex items-center justify-center gap-2 transition-all text-sm shadow-sm active:scale-95"
                             >
-                              <Printer size={16} /> Print
+                              <Printer size={18} /> Print
                             </Link>
                             {user?.role === 'admin' && (
                               <button
                                 onClick={() => handleDeleteOrder(o.id)}
-                                className="px-3 py-2.5 bg-white border border-red-200 hover:bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center transition-colors shadow-sm"
+                                className="px-3.5 py-3 bg-white border-2 border-red-200 hover:bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center transition-all shadow-sm active:scale-95"
                                 title="Delete Order"
                               >
                                 <Trash2 size={18} />
@@ -308,9 +332,9 @@ const OrderHistory = () => {
         <div className="pt-4 flex justify-center">
           <button
             onClick={() => setDaysToShow(prev => prev + 5)}
-            className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl shadow-sm hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-2 px-6 py-4 bg-white border border-slate-200 text-slate-700 font-black rounded-xl shadow-sm hover:bg-slate-50 transition-all cursor-pointer active:scale-95 text-base"
           >
-            <ChevronDown size={20} /> Load Older Dates
+            <ChevronDown size={22} /> Load Older Dates
           </button>
         </div>
       )}

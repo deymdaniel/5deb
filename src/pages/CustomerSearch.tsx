@@ -90,21 +90,21 @@ const CustomerSearch = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-2 gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Customer DB</h1>
-          <p className="text-slate-500 font-medium">
-            Search, edit, and manage your customers.
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Customer Database</h1>
+          <p className="text-slate-500 font-bold text-base mt-1">
+            Search, edit, and manage store customers.
           </p>
         </div>
         {user?.role === 'admin' && (
           <button
             onClick={() => setShowAddForm(!showAddForm)}
-            className={`px-4 py-2.5 font-bold rounded-xl text-sm flex items-center gap-2 transition-all shrink-0 ${
+            className={`px-5 py-3.5 font-black rounded-xl text-base flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer shadow-sm ${
               showAddForm
-                ? 'bg-slate-200 text-slate-600'
-                : 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
+                ? 'bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200'
+                : 'bg-blue-600 border border-blue-700 text-white hover:bg-blue-700 shadow-blue-500/20'
             }`}
           >
-            {showAddForm ? <X size={18} /> : <Plus size={18} />}
+            {showAddForm ? <X size={20} /> : <Plus size={20} />}
             {showAddForm ? 'Cancel' : 'Add Customer'}
           </button>
         )}
@@ -112,44 +112,46 @@ const CustomerSearch = () => {
 
       {/* Add Customer Form */}
       {showAddForm && (
-        <div className="bg-white rounded-2xl shadow-sm border border-blue-100 p-5 space-y-3">
-          <h3 className="font-bold text-slate-800 text-lg">New Customer</h3>
-          <div className="flex items-center gap-2">
-            <User className="text-slate-400 shrink-0" size={18} />
-            <input
-              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
-              value={addForm.name}
-              onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-              placeholder="Customer Name"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="text-slate-400 shrink-0" size={18} />
-            <input
-              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
-              value={addForm.address}
-              onChange={(e) => setAddForm({ ...addForm, address: e.target.value })}
-              placeholder="Address (optional)"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <Phone className="text-slate-400 shrink-0" size={18} />
-            <input
-              className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
-              value={addForm.phone}
-              onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
-              placeholder="Phone (optional)"
-            />
+        <div className="bg-white rounded-2xl shadow-md border border-blue-150 p-6 space-y-4 animate-in slide-in-from-top-4 duration-250">
+          <h3 className="font-black text-slate-900 text-xl">New Customer</h3>
+          <div className="space-y-3">
+            <div className="relative">
+              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                value={addForm.name}
+                onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
+                placeholder="Customer Name (Required)"
+              />
+            </div>
+            <div className="relative">
+              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                value={addForm.address}
+                onChange={(e) => setAddForm({ ...addForm, address: e.target.value })}
+                placeholder="Address (Optional)"
+              />
+            </div>
+            <div className="relative">
+              <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                value={addForm.phone}
+                onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
+                placeholder="Phone Number (Optional)"
+              />
+            </div>
           </div>
           <button
             onClick={() => setAddForm({ ...addForm, isWholesale: !addForm.isWholesale })}
-            className={`w-full py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${
+            className={`w-full py-3.5 px-4 rounded-xl border-2 font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
               addForm.isWholesale
                 ? 'border-purple-500 bg-purple-50 text-purple-700'
                 : 'border-slate-200 text-slate-500 hover:border-slate-300'
             }`}
           >
-            <Store size={16} />
+            <Store size={18} />
             {addForm.isWholesale ? '✓ Wholesale Customer' : 'Mark as Wholesale'}
           </button>
           <button
@@ -160,26 +162,26 @@ const CustomerSearch = () => {
               setShowAddForm(false)
               loadCustomers(null, true)
             }}
-            className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md"
+            className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md shadow-emerald-500/20 text-base cursor-pointer"
           >
-            <Check size={18} /> Save Customer
+            <Check size={20} /> Save Customer
           </button>
         </div>
       )}
 
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 sticky top-[72px] md:top-0 z-10">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={22} />
           <input 
-            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-none rounded-xl font-medium text-lg focus:ring-2 focus:ring-blue-500 transition-shadow outline-none" 
-            placeholder="Search exactly by starting Name..." 
+            className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-lg text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all outline-none" 
+            placeholder="Search by customer name or phone..." 
             value={query} 
             onChange={(e) => setQuery(e.target.value)} 
           />
         </div>
         {isLoading && (
           <div className="absolute right-8 top-1/2 -translate-y-1/2">
-            <Loader2 className="animate-spin text-blue-500" size={20} />
+            <Loader2 className="animate-spin text-blue-500" size={22} />
           </div>
         )}
       </div>
@@ -197,156 +199,158 @@ const CustomerSearch = () => {
           <div key={c.id} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
             {editingId === c.id ? (
               /* Editing Mode */
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <User className="text-slate-400 shrink-0" size={18} />
-                  <input
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    placeholder="Customer Name"
-                  />
+              <div className="space-y-4">
+                <h3 className="font-black text-slate-800 text-lg">Edit Customer Details</h3>
+                <div className="space-y-3">
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                      value={editForm.name}
+                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                      placeholder="Customer Name"
+                    />
+                  </div>
+                  <div className="relative">
+                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                      value={editForm.address}
+                      onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                      placeholder="Address"
+                    />
+                  </div>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      placeholder="Phone Number"
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <MapPin className="text-slate-400 shrink-0" size={18} />
-                  <input
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={editForm.address}
-                    onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                    placeholder="Address"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="text-slate-400 shrink-0" size={18} />
-                  <input
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none"
-                    value={editForm.phone}
-                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    placeholder="Phone Number"
-                  />
-                </div>
-                <div className="flex gap-2 pt-1">
+                <div className="flex gap-3 pt-2">
                   <button 
                     onClick={saveEdit}
-                    className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm"
+                    className="flex-1 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-100 text-base cursor-pointer"
                   >
-                    <Check size={16} /> Save
+                    <Check size={20} /> Save Changes
                   </button>
                   <button 
                     onClick={cancelEdit}
-                    className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors text-sm"
+                    className="py-3.5 px-6 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl flex items-center justify-center gap-2 transition-all text-base cursor-pointer"
                   >
-                    <X size={16} /> Cancel
+                    <X size={20} /> Cancel
                   </button>
                 </div>
               </div>
             ) : (
               /* Display Mode */
-              <div className="flex flex-col md:flex-row gap-4 justify-between">
-                <div className="space-y-3 flex-1 min-w-0">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0 mt-1">
-                      {c.name.charAt(0)}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4 flex-1 min-w-0">
+                  <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center font-black text-2xl shrink-0 mt-1 shadow-sm">
+                    {c.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <h3 className="font-extrabold text-xl text-slate-900 break-words">{c.name}</h3>
+                      {c.isWholesale && (
+                        <span className="text-xs font-black text-purple-700 bg-purple-100 border border-purple-200 px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                          <Store size={12} /> WHOLESALE
+                        </span>
+                      )}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-bold text-xl text-slate-800">{c.name}</h3>
-                        {c.isWholesale && (
-                          <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <Store size={10} /> WHOLESALE
-                          </span>
-                        )}
+                    
+                    <div className="space-y-2 mt-2">
+                      <div className="flex items-start gap-2 text-slate-700 font-bold text-base">
+                        <MapPin size={20} className="mt-0.5 text-blue-600 shrink-0" />
+                        <span className="break-words">{c.address || <span className="text-slate-400 font-medium italic">No address added</span>}</span>
                       </div>
-                      <div className="flex items-start gap-1.5 text-slate-500 mt-1 text-sm">
-                        <MapPin size={16} className="mt-0.5 shrink-0" />
-                        <span className="truncate">{c.address || 'No address'}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-slate-500 mt-1 text-sm">
-                        <Phone size={16} className="shrink-0" />
-                        <span>{c.phone || 'No phone'}</span>
+                      <div className="flex items-center gap-2 text-slate-700 font-bold text-base">
+                        <Phone size={20} className="text-blue-600 shrink-0" />
+                        <span>{c.phone || <span className="text-slate-400 font-medium italic">No phone added</span>}</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 md:flex-col md:items-end">
-                  <div className="flex items-center gap-3 md:flex-col md:items-end">
-                    <div className="bg-slate-50 rounded-xl p-4 md:w-40 shrink-0 flex flex-col justify-center">
-                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                        <History size={14} /> Orders
-                      </div>
-                      <div className="text-2xl font-black text-slate-800">{c.orderCount}</div>
-                    </div>
-                    <div className="flex gap-1">
-                      {user?.role === 'admin' && (
-                        <button
-                          onClick={() => {
-                            toggleWholesale(c.id, !c.isWholesale)
-                            // optimistically update local state
-                            setResults(results.map(res => res.id === c.id ? { ...res, isWholesale: !c.isWholesale } : res))
-                          }}
-                          className={`p-3 rounded-xl transition-colors shrink-0 ${
-                            c.isWholesale
-                              ? 'text-purple-600 bg-purple-50 hover:bg-purple-100'
-                              : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'
-                          }`}
-                          title={c.isWholesale ? 'Remove Wholesale' : 'Mark as Wholesale'}
-                        >
-                          <Store size={18} />
-                        </button>
-                      )}
+                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t border-slate-100 sm:border-0 shrink-0">
+                  <div className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 flex sm:flex-col items-center sm:items-center gap-2 sm:gap-0.5 min-w-[120px] sm:w-36 justify-center shadow-sm">
+                    <span className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1 shrink-0">
+                      <History size={14} className="text-slate-400" /> Orders
+                    </span>
+                    <span className="text-2xl font-black text-slate-800">{c.orderCount}</span>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    {user?.role === 'admin' && (
                       <button
-                        onClick={() => startEdit(c)}
-                        className="p-3 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors shrink-0"
-                        title="Edit Customer"
+                        onClick={() => {
+                          toggleWholesale(c.id, !c.isWholesale)
+                          setResults(results.map(res => res.id === c.id ? { ...res, isWholesale: !c.isWholesale } : res))
+                        }}
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 transition-all shrink-0 cursor-pointer ${
+                          c.isWholesale
+                            ? 'text-purple-700 bg-purple-50 border-purple-300 hover:bg-purple-100 hover:border-purple-400 shadow-sm'
+                            : 'text-slate-400 bg-white border-slate-200 hover:text-purple-700 hover:bg-purple-50 hover:border-purple-300'
+                        }`}
+                        title={c.isWholesale ? 'Remove Wholesale' : 'Mark as Wholesale'}
                       >
-                        <Pencil size={18} />
+                        <Store size={20} />
                       </button>
-                      {user?.role === 'admin' && (
-                        <button
-                          onClick={() => setConfirmDeleteId(c.id)}
-                          className="p-3 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors shrink-0"
-                          title="Delete Customer"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      )}
-                    </div>
+                    )}
+                    <button
+                      onClick={() => startEdit(c)}
+                      className="w-12 h-12 rounded-xl flex items-center justify-center bg-white border-2 border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-300 transition-all shrink-0 cursor-pointer"
+                      title="Edit Customer"
+                    >
+                      <Pencil size={20} />
+                    </button>
+                    {user?.role === 'admin' && (
+                      <button
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        className="w-12 h-12 rounded-xl flex items-center justify-center bg-white border-2 border-slate-200 text-slate-600 hover:text-red-600 hover:bg-red-50 hover:border-red-300 transition-all shrink-0 cursor-pointer"
+                        title="Delete Customer"
+                      >
+                        <Trash2 size={20} />
+                      </button>
+                    )}
                   </div>
+                </div>
 
-                  {/* Delete Confirmation Modal */}
-                  {confirmDeleteId === c.id && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-                      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
-                        <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
-                          <Trash2 size={32} />
-                        </div>
-                        <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Customer?</h3>
-                        <p className="text-slate-500 mb-6">
-                          Are you sure you want to completely delete <strong>"{c.name}"</strong>? This action cannot be undone.
-                        </p>
-                        <div className="flex gap-3 w-full">
-                          <button
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={async () => {
-                              await deleteCustomer(c.id)
-                              setConfirmDeleteId(null)
-                              loadCustomers(pageHistory[currentPage])
-                            }}
-                            className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
-                          >
-                            Delete
-                          </button>
-                        </div>
+                {/* Delete Confirmation Modal */}
+                {confirmDeleteId === c.id && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+                    <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
+                      <div className="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-4">
+                        <Trash2 size={32} />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-800 mb-2">Delete Customer?</h3>
+                      <p className="text-slate-500 mb-6">
+                        Are you sure you want to completely delete <strong>"{c.name}"</strong>? This action cannot be undone.
+                      </p>
+                      <div className="flex gap-3 w-full">
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await deleteCustomer(c.id)
+                            setConfirmDeleteId(null)
+                            loadCustomers(pageHistory[currentPage])
+                          }}
+                          className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200 cursor-pointer"
+                        >
+                          Delete
+                        </button>
                       </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -355,21 +359,29 @@ const CustomerSearch = () => {
 
       {/* Pagination Controls */}
       {results.length > 0 && (
-        <div className="flex items-center justify-center gap-4 py-4">
+        <div className="flex items-center justify-center gap-6 py-4">
           <button 
             onClick={prevPage}
             disabled={currentPage === 0 || isLoading}
-            className={`p-3 rounded-xl flex items-center gap-2 font-bold transition-all ${currentPage === 0 ? 'text-slate-300 bg-slate-50' : 'text-slate-700 bg-white shadow-sm border border-slate-200 hover:bg-slate-50'}`}
+            className={`py-3.5 px-6 rounded-xl flex items-center gap-2 font-black transition-all text-base cursor-pointer ${
+              currentPage === 0 
+                ? 'text-slate-300 bg-slate-50 border border-slate-100' 
+                : 'text-slate-800 bg-white shadow-sm border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:scale-95'
+            }`}
           >
-            <ChevronLeft size={20} /> Prev
+            <ChevronLeft size={22} /> Prev
           </button>
-          <span className="text-sm font-bold text-slate-500">Page {currentPage + 1}</span>
+          <span className="text-base font-black text-slate-700">Page {currentPage + 1}</span>
           <button 
             onClick={nextPage}
             disabled={!hasMore || isLoading}
-            className={`p-3 rounded-xl flex items-center gap-2 font-bold transition-all ${!hasMore ? 'text-slate-300 bg-slate-50' : 'text-slate-700 bg-white shadow-sm border border-slate-200 hover:bg-slate-50'}`}
+            className={`py-3.5 px-6 rounded-xl flex items-center gap-2 font-black transition-all text-base cursor-pointer ${
+              !hasMore 
+                ? 'text-slate-300 bg-slate-50 border border-slate-100' 
+                : 'text-slate-800 bg-white shadow-sm border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:scale-95'
+            }`}
           >
-            Next <ChevronRight size={20} />
+            Next <ChevronRight size={22} />
           </button>
         </div>
       )}
