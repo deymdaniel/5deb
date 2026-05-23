@@ -261,14 +261,16 @@ export default function Layout({ children }: LayoutProps) {
       </main>
 
       {/* FAB (Floating Action Button) for Mobile */}
-      <div className="md:hidden fixed bottom-24 right-5 z-40 print:hidden">
-        <Link 
-          to="/order"
-          className="flex items-center justify-center w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 transition-all"
-        >
-          <PlusCircle size={28} strokeWidth={2} />
-        </Link>
-      </div>
+      {location.pathname !== '/order' && (
+        <div className="md:hidden fixed bottom-24 right-5 z-40 print:hidden">
+          <Link 
+            to="/order"
+            className="flex items-center justify-center w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 transition-all"
+          >
+            <PlusCircle size={28} strokeWidth={2} />
+          </Link>
+        </div>
+      )}
 
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-30 flex justify-around items-center h-[76px] px-1 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] print:hidden">
