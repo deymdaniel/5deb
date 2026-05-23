@@ -53,7 +53,7 @@ const PriceInput = ({
 
 const PriceSettings = () => {
   const { prices, wholesalePrices, discounts, updatePrice, updateWholesalePrice, updateDiscount, activeProducts, customProducts, addCustomProduct, updateCustomProduct } = usePrices()
-  const { migrateCustomersToBahay, fetchWholesaleCustomers } = useCustomers()
+  const { fetchWholesaleCustomers } = useCustomers()
   
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(['bahay']))
   
@@ -321,49 +321,7 @@ const PriceSettings = () => {
         )}
       </div>
 
-      {/* Database Tools */}
-      <div>
-        <button
-          onClick={() => toggleSection('dbTools')}
-          className="w-full flex items-center justify-between p-4 md:p-5 rounded-2xl bg-white shadow-sm border border-slate-100 hover:border-slate-200 transition-all"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-orange-500">
-              <Store size={20} className="text-white" />
-            </div>
-            <div className="text-left">
-              <h3 className="text-lg font-bold text-slate-800">Database Tools</h3>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">Admin Maintenance</p>
-            </div>
-          </div>
-          <div className="text-slate-400">
-            {openSections.has('dbTools') ? <ChevronUp size={22} /> : <ChevronDown size={22} />}
-          </div>
-        </button>
-        {openSections.has('dbTools') && (
-          <div className="mt-1 bg-white rounded-2xl shadow-sm border border-orange-100 p-5">
-            <p className="text-sm text-slate-500 font-medium mb-4">
-              Use these tools to fix data if necessary.
-            </p>
-            <button
-              onClick={async () => {
-                if (confirm('Migrate all customers to Bahay branch and add lowercase names for search? This cannot be undone.')) {
-                  try {
-                    await migrateCustomersToBahay()
-                    alert('Migration complete.')
-                  } catch (e) {
-                    alert('Migration failed. Check console.')
-                    console.error(e)
-                  }
-                }
-              }}
-              className="px-4 py-2 bg-orange-100 text-orange-700 font-bold rounded-xl hover:bg-orange-200 transition-colors"
-            >
-              Run Customer Migration Script
-            </button>
-          </div>
-        )}
-      </div>
+
     </div>
   )
 }

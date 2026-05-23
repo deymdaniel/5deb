@@ -28,7 +28,7 @@ type CustomersContextType = {
   updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
   deleteCustomer: (id: string) => Promise<void>
   toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
-  migrateCustomersToBahay: () => Promise<void>
+
   fetchWholesaleCustomers: () => Promise<CustomerRecord[]>
 }
 
@@ -180,19 +180,7 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     await deleteDoc(doc(db, 'customers', id))
   }, [])
 
-  const migrateCustomersToBahay = useCallback(async () => {
-    const snap = await getDocs(collection(db, 'customers'))
-    const promises: Promise<void>[] = []
-    snap.forEach((d) => {
-      const data = d.data()
-      promises.push(updateDoc(d.ref, {
-        branchIds: ['bahay'],
-        nameLowerCase: (data.name || '').toLowerCase()
-      }))
-    })
-    await Promise.all(promises)
-    console.log(`Migrated ${promises.length} customers to bahay`)
-  }, [])
+
 
   const fetchWholesaleCustomers = useCallback(async (): Promise<CustomerRecord[]> => {
     const q = query(
@@ -213,9 +201,8 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     updateCustomer,
     deleteCustomer,
     toggleWholesale,
-    migrateCustomersToBahay,
     fetchWholesaleCustomers,
-  }), [searchCustomerSuggestions, fetchCustomersPaginated, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, migrateCustomersToBahay, fetchWholesaleCustomers])
+  }), [searchCustomerSuggestions, fetchCustomersPaginated, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, fetchWholesaleCustomers])
 
   return (
     <CustomersContext.Provider value={value}>
