@@ -34,16 +34,18 @@ const Dashboard = () => {
   const totalEarned = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.total, 0), [todayValidOrders])
   const totalTanks = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayValidOrders])
 
+  const activeFilterBranchId = user?.role === 'admin' ? dashboardFilter : branch.id
+
   // Active Orders for this user — exclude cancelled orders entirely
   const activeOrders = useMemo(() => {
     let all = orders
-    if (dashboardFilter !== 'all') {
-      all = all.filter(o => o.branchId === dashboardFilter)
+    if (activeFilterBranchId !== 'all') {
+      all = all.filter(o => o.branchId === activeFilterBranchId)
     }
     return all
       .filter(o => o.status !== 'cancelled' && (o.status === 'pending' || o.paymentType === 'credit'))
       .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [dashboardFilter, orders])
+  }, [activeFilterBranchId, orders])
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
   const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')

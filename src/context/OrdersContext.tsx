@@ -91,8 +91,15 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [])
 
   const getOrdersToday = useCallback(() => {
-    const today = new Date().toISOString().slice(0, 10)
-    return orders.filter((o) => o.createdAtISO.slice(0, 10) === today)
+    const todayStr = new Date().toLocaleDateString('en-CA')
+    return orders.filter((o) => {
+      try {
+        const orderDateStr = new Date(o.createdAtISO).toLocaleDateString('en-CA')
+        return orderDateStr === todayStr
+      } catch (e) {
+        return false
+      }
+    })
   }, [orders])
 
   const getDeliveriesTodayByBranch = useCallback(() => {
