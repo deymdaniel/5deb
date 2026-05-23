@@ -83,8 +83,14 @@ const OrderHistory = () => {
   }
 
   const confirmDelete = async (id: string) => {
-    await deleteOrder(id)
-    setConfirmDeleteOrderId(null)
+    try {
+      setConfirmDeleteOrderId(null)
+      await deleteOrder(id)
+    } catch (error) {
+      console.error("Failed to delete order:", error)
+      const errMsg = error instanceof Error ? error.message : String(error)
+      alert("Failed to delete order: " + errMsg)
+    }
   }
 
   return (

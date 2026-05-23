@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { DEFAULT_PRICES, DEFAULT_WHOLESALE_PRICES, DEFAULT_DISCOUNTS, DEFAULT_PRODUCTS, type BranchPrices, type Product } from '../lib/prices'
+import { useAuth } from './AuthContext'
 
 type PricesContextType = {
   prices: Record<string, BranchPrices>
@@ -24,39 +25,54 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [wholesalePrices, setWholesalePrices] = useState<BranchPrices>(DEFAULT_WHOLESALE_PRICES)
   const [discounts, setDiscounts] = useState<Record<string, number>>(DEFAULT_DISCOUNTS)
   const [customProducts, setCustomProducts] = useState<Product[]>([])
+  const { user } = useAuth()
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(doc(db, 'settings', 'prices'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data()
-        
-        // Standard prices
-        if (data.standard) {
-          const merged = { ...DEFAULT_PRICES }
-          for (const branchId of Object.keys(data.standard)) {
-            merged[branchId] = { ...(merged[branchId] || {}), ...data.standard[branchId] }
+    if (!user) {
+      setPrices(DEFAULT_PRICES)
+      setWholesalePrices(DEFAULT_WHOLESALE_PRICES)
+      setDiscounts(DEFAULT_DISCOUNTS)
+      setCustomProducts([])
+      return
+    }
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'settings', 'prices'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data()
+          
+          // Standard prices
+          if (data.standard) {
+            const merged = { ...DEFAULT_PRICES }
+            for (const branchId of Object.keys(data.standard)) {
+              merged[branchId] = { ...(merged[branchId] || {}), ...data.standard[branchId] }
+            }
+            setPrices(merged)
           }
-          setPrices(merged)
-        }
 
-        // Wholesale prices
-        if (data.wholesale) {
-          setWholesalePrices({ ...DEFAULT_WHOLESALE_PRICES, ...data.wholesale })
-        }
+          // Wholesale prices
+          if (data.wholesale) {
+            setWholesalePrices({ ...DEFAULT_WHOLESALE_PRICES, ...data.wholesale })
+          }
 
-        // Discounts
-        if (data.discounts) {
-          setDiscounts({ ...DEFAULT_DISCOUNTS, ...data.discounts })
-        }
+          // Discounts
+          if (data.discounts) {
+            setDiscounts({ ...DEFAULT_DISCOUNTS, ...data.discounts })
+          }
 
-        // Custom Products
-        if (data.customProducts) {
-          setCustomProducts(data.customProducts)
+          // Custom Products
+          if (data.customProducts) {
+            setCustomProducts(data.customProducts)
+          }
         }
+      },
+      (error) => {
+        console.error("Prices settings listener error:", error)
       }
-    })
+    )
     return () => unsubscribe()
-  }, [])
+  }, [user])
 
   const saveToFirestore = useCallback((updates: Record<string, any>) => {
     setDoc(doc(db, 'settings', 'prices'), updates, { merge: true })

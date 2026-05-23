@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, query, where, getDocs, orderBy } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { BRANCHES } from '../lib/branches'
+import { useAuth } from './AuthContext'
 
 export type PaymentType = 'cash' | 'gcash' | 'credit'
 export type OrderType = 'delivery' | 'pickup'
@@ -52,19 +53,31 @@ const OrdersContext = createContext<OrdersContextType | undefined>(undefined)
 
 export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [orders, setOrders] = useState<OrderRecord[]>([])
+  const { user } = useAuth()
 
   useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, 'orders'), (snapshot) => {
-      const fetchedOrders: OrderRecord[] = []
-      snapshot.forEach((doc) => {
-        fetchedOrders.push({ id: doc.id, ...doc.data() } as OrderRecord)
-      })
-      // Sort descending by creation date
-      fetchedOrders.sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-      setOrders(fetchedOrders)
-    })
+    if (!user) {
+      setOrders([])
+      return
+    }
+
+    const unsubscribe = onSnapshot(
+      collection(db, 'orders'),
+      (snapshot) => {
+        const fetchedOrders: OrderRecord[] = []
+        snapshot.forEach((doc) => {
+          fetchedOrders.push({ id: doc.id, ...doc.data() } as OrderRecord)
+        })
+        // Sort descending by creation date
+        fetchedOrders.sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+        setOrders(fetchedOrders)
+      },
+      (error) => {
+        console.error("Orders collection listener error:", error)
+      }
+    )
     return () => unsubscribe()
-  }, [])
+  }, [user])
 
   const createOrder = useCallback(async (orderData: Omit<OrderRecord, 'id' | 'createdAtISO' | 'status'>) => {
     const id = crypto.randomUUID()
