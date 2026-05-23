@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag, FileText, X } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
@@ -10,7 +10,7 @@ const OrderEntry = () => {
   const { branch } = useBranch()
   const { prices, wholesalePrices, discounts, activeProducts } = usePrices()
   const { createOrder } = useOrders()
-  const { searchCustomers, upsertCustomer, getCustomerByName } = useCustomers()
+  const { searchCustomerSuggestions, upsertCustomer } = useCustomers()
   const navigate = useNavigate()
   
   const [orderType, setOrderType] = useState<'delivery' | 'pickup'>('delivery')
@@ -24,20 +24,35 @@ const OrderEntry = () => {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [applyDiscount, setApplyDiscount] = useState(false)
 
-  const suggestions = useMemo(() => {
-    if (!customerName && !customerPhone) return []
-    const query = customerName || customerPhone
-    if (query.length < 2) return []
-    return searchCustomers(query).slice(0, 8)
-  }, [customerName, customerPhone, searchCustomers])
+  const [suggestions, setSuggestions] = useState<any[]>([])
+  const [selectedCustomerObj, setSelectedCustomerObj] = useState<any>(null)
+
+  useEffect(() => {
+    const fetchSugs = async () => {
+      if (!customerName && !customerPhone) {
+        setSuggestions([])
+        return
+      }
+      const query = customerName || customerPhone
+      if (query.length < 2) {
+        setSuggestions([])
+        return
+      }
+      const res = await searchCustomerSuggestions(query, branch.id)
+      setSuggestions(res)
+    }
+    fetchSugs()
+  }, [customerName, customerPhone, branch.id, searchCustomerSuggestions])
 
   // Detect wholesale customer
-  const selectedCustomer = useMemo(() => {
-    if (!customerName.trim()) return undefined
-    return getCustomerByName(customerName)
-  }, [customerName, getCustomerByName])
-
-  const isWholesale = selectedCustomer?.isWholesale === true && branch.id === 'bahay'
+  const isWholesale = useMemo(() => {
+    if (selectedCustomerObj && selectedCustomerObj.name.toLowerCase() === customerName.toLowerCase()) {
+      return selectedCustomerObj.isWholesale === true && branch.id === 'bahay'
+    }
+    const match = suggestions.find(s => s.name.toLowerCase() === customerName.toLowerCase())
+    if (match) return match.isWholesale === true && branch.id === 'bahay'
+    return false
+  }, [selectedCustomerObj, customerName, suggestions, branch.id])
 
   // Get the right price list
   const activePrices = useMemo(() => {
@@ -114,7 +129,7 @@ const OrderEntry = () => {
 
       navigate(`/receipt/${newOrderId}`)
       if (orderType === 'delivery') {
-        upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim())
+        upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim(), branch.id)
       }
     } catch (error: any) {
       console.error('Failed to create order:', error)
@@ -181,11 +196,12 @@ const OrderEntry = () => {
                           type="button"
                           className="w-full text-left px-4 py-3 hover:bg-blue-50 focus:bg-blue-50 transition-colors border-b border-slate-50 last:border-0"
                           onClick={() => {
-                            setCustomerName(sug.name)
-                            setCustomerAddress(sug.address)
-                            if (sug.phone) setCustomerPhone(sug.phone)
-                            setShowSuggestions(false)
-                          }}
+                          setCustomerName(sug.name)
+                          setCustomerAddress(sug.address)
+                          if (sug.phone) setCustomerPhone(sug.phone)
+                          setSelectedCustomerObj(sug)
+                          setShowSuggestions(false)
+                        }}
                         >
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-800">{sug.name}</span>

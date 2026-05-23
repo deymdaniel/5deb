@@ -16,6 +16,7 @@ const Dashboard = () => {
   const { prices, activeProducts } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
   const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
+  const [dashboardFilter, setDashboardFilter] = useState<string>(user?.role === 'admin' ? 'all' : branch.id)
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null)
   
   // Force re-render every minute to keep overdue tags fresh
@@ -36,13 +37,13 @@ const Dashboard = () => {
   // Active Orders for this user — exclude cancelled orders entirely
   const activeOrders = useMemo(() => {
     let all = orders
-    if (user?.role !== 'admin') {
-      all = all.filter(o => o.branchId === branch.id)
+    if (dashboardFilter !== 'all') {
+      all = all.filter(o => o.branchId === dashboardFilter)
     }
     return all
       .filter(o => o.status !== 'cancelled' && (o.status === 'pending' || o.paymentType === 'credit'))
       .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [user, branch.id, orders])
+  }, [dashboardFilter, orders])
 
   const pendingOrders = activeOrders.filter(o => o.status === 'pending')
   const unpaidOrders = activeOrders.filter(o => o.status !== 'pending' && o.paymentType === 'credit')
@@ -206,18 +207,36 @@ const Dashboard = () => {
         </div>
         
         {/* Quick Price List Toggle */}
-        <button
-          onClick={() => setShowPriceList(!showPriceList)}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all shrink-0 ${
-            showPriceList
-              ? 'bg-blue-600 text-white shadow-md'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm'
-          }`}
-        >
-          <ClipboardList size={18} />
-          {showPriceList ? 'Hide' : ''} Price List
-          {!showPriceList && <ChevronDown size={16} />}
-        </button>
+        <div className="flex gap-2 items-center shrink-0">
+          {user?.role === 'admin' && (
+            <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm h-full">
+              <Store className="text-slate-400" size={16} />
+              <select 
+                className="bg-transparent border-none text-sm font-bold text-slate-700 focus:ring-0 cursor-pointer p-0 pr-4"
+                value={dashboardFilter}
+                onChange={(e) => setDashboardFilter(e.target.value)}
+              >
+                <option value="all">All Branches</option>
+                {BRANCHES.map(b => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          
+          <button
+            onClick={() => setShowPriceList(!showPriceList)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all shrink-0 ${
+              showPriceList
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm'
+            }`}
+          >
+            <ClipboardList size={18} />
+            {showPriceList ? 'Hide' : ''} Price List
+            {!showPriceList && <ChevronDown size={16} />}
+          </button>
+        </div>
       </div>
 
       {/* Quick Price List Card */}

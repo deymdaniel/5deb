@@ -1,19 +1,68 @@
-import { useState } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2 } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
+import { useBranch } from '../context/BranchContext'
 
 const CustomerSearch = () => {
   const [query, setQuery] = useState('')
-  const { customers, searchCustomers, updateCustomer, toggleWholesale, createCustomer, deleteCustomer } = useCustomers()
+  const { updateCustomer, toggleWholesale, createCustomer, deleteCustomer, fetchCustomersPaginated } = useCustomers()
   const { user } = useAuth()
+  const { branch } = useBranch()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
   const [showAddForm, setShowAddForm] = useState(false)
   const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false })
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
-  const results = searchCustomers(query)
+  const [results, setResults] = useState<CustomerRecord[]>([])
+  const [lastDoc, setLastDoc] = useState<any | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [pageHistory, setPageHistory] = useState<any[]>([null])
+  const [currentPage, setCurrentPage] = useState(0)
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    // Debounce search
+    const timer = setTimeout(() => {
+      setPageHistory([null])
+      setCurrentPage(0)
+      loadCustomers(null, true)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  const loadCustomers = async (startDoc: any = null, isNewSearch = false) => {
+    setIsLoading(true)
+    try {
+      const res = await fetchCustomersPaginated(10, startDoc, query)
+      setResults(res.data)
+      setLastDoc(res.lastDoc)
+      setHasMore(res.hasMore)
+      if (!isNewSearch) {
+        if (!pageHistory.includes(startDoc)) {
+          setPageHistory([...pageHistory, startDoc])
+        }
+      }
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const nextPage = () => {
+    if (!hasMore) return
+    setCurrentPage(prev => prev + 1)
+    loadCustomers(lastDoc)
+  }
+
+  const prevPage = () => {
+    if (currentPage === 0) return
+    const prevIndex = currentPage - 1
+    setCurrentPage(prevIndex)
+    loadCustomers(pageHistory[prevIndex])
+  }
 
   const startEdit = (c: CustomerRecord) => {
     setEditingId(c.id)
@@ -33,6 +82,8 @@ const CustomerSearch = () => {
       phone: editForm.phone.trim(),
     })
     setEditingId(null)
+    // Refresh current page
+    loadCustomers(pageHistory[currentPage])
   }
 
   return (
@@ -41,7 +92,7 @@ const CustomerSearch = () => {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-800">Customer DB</h1>
           <p className="text-slate-500 font-medium">
-            <span className="font-bold">{customers.length}</span> customers saved. Tap edit to update details.
+            Search, edit, and manage your customers.
           </p>
         </div>
         {user?.role === 'admin' && (
@@ -104,9 +155,10 @@ const CustomerSearch = () => {
           <button
             onClick={async () => {
               if (!addForm.name.trim()) return alert('Please enter a customer name.')
-              await createCustomer(addForm.name, addForm.address, addForm.phone, addForm.isWholesale)
+              await createCustomer(addForm.name, addForm.address, addForm.phone, branch.id, addForm.isWholesale)
               setAddForm({ name: '', address: '', phone: '', isWholesale: false })
               setShowAddForm(false)
+              loadCustomers(null, true)
             }}
             className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-md"
           >
@@ -120,15 +172,20 @@ const CustomerSearch = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
           <input 
             className="w-full pl-12 pr-4 py-4 bg-slate-50 border-none rounded-xl font-medium text-lg focus:ring-2 focus:ring-blue-500 transition-shadow outline-none" 
-            placeholder="Search by Name, Address, or Phone..." 
+            placeholder="Search exactly by starting Name..." 
             value={query} 
             onChange={(e) => setQuery(e.target.value)} 
           />
         </div>
+        {isLoading && (
+          <div className="absolute right-8 top-1/2 -translate-y-1/2">
+            <Loader2 className="animate-spin text-blue-500" size={20} />
+          </div>
+        )}
       </div>
 
       <div className="space-y-4">
-        {results.length === 0 && (
+        {!isLoading && results.length === 0 && (
           <div className="p-8 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
             <User size={48} className="mx-auto mb-3 opacity-20" />
             <p className="font-semibold">No customers found.</p>
@@ -223,7 +280,11 @@ const CustomerSearch = () => {
                     <div className="flex gap-1">
                       {user?.role === 'admin' && (
                         <button
-                          onClick={() => toggleWholesale(c.id, !c.isWholesale)}
+                          onClick={() => {
+                            toggleWholesale(c.id, !c.isWholesale)
+                            // optimistically update local state
+                            setResults(results.map(res => res.id === c.id ? { ...res, isWholesale: !c.isWholesale } : res))
+                          }}
                           className={`p-3 rounded-xl transition-colors shrink-0 ${
                             c.isWholesale
                               ? 'text-purple-600 bg-purple-50 hover:bg-purple-100'
@@ -275,6 +336,7 @@ const CustomerSearch = () => {
                             onClick={async () => {
                               await deleteCustomer(c.id)
                               setConfirmDeleteId(null)
+                              loadCustomers(pageHistory[currentPage])
                             }}
                             className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors shadow-md shadow-red-200"
                           >
@@ -290,6 +352,27 @@ const CustomerSearch = () => {
           </div>
         ))}
       </div>
+
+      {/* Pagination Controls */}
+      {results.length > 0 && (
+        <div className="flex items-center justify-center gap-4 py-4">
+          <button 
+            onClick={prevPage}
+            disabled={currentPage === 0 || isLoading}
+            className={`p-3 rounded-xl flex items-center gap-2 font-bold transition-all ${currentPage === 0 ? 'text-slate-300 bg-slate-50' : 'text-slate-700 bg-white shadow-sm border border-slate-200 hover:bg-slate-50'}`}
+          >
+            <ChevronLeft size={20} /> Prev
+          </button>
+          <span className="text-sm font-bold text-slate-500">Page {currentPage + 1}</span>
+          <button 
+            onClick={nextPage}
+            disabled={!hasMore || isLoading}
+            className={`p-3 rounded-xl flex items-center gap-2 font-bold transition-all ${!hasMore ? 'text-slate-300 bg-slate-50' : 'text-slate-700 bg-white shadow-sm border border-slate-200 hover:bg-slate-50'}`}
+          >
+            Next <ChevronRight size={20} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

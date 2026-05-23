@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, Users, PlusCircle, Settings, LogOut, History } from 'lucide-react'
+import { Home, Users, PlusCircle, Settings, LogOut, History, RefreshCw } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useAuth } from '../context/AuthContext'
 import { BRANCHES } from '../lib/branches'
@@ -13,6 +13,54 @@ export default function Layout({ children }: LayoutProps) {
   const { branch, setBranch } = useBranch()
   const { user, signOut } = useAuth()
   const location = useLocation()
+
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [pullProgress, setPullProgress] = useState(0)
+
+  useEffect(() => {
+    let startY = 0
+    let pulling = false
+    
+    const handleTouchStart = (e: TouchEvent) => {
+      if (window.scrollY === 0) {
+        startY = e.touches[0].clientY
+        pulling = true
+      }
+    }
+    
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!pulling) return
+      const currentY = e.touches[0].clientY
+      const diff = currentY - startY
+      
+      if (diff > 0) {
+        const progress = Math.min((diff / 150) * 100, 100)
+        setPullProgress(progress)
+        
+        if (progress >= 100 && !isRefreshing) {
+          pulling = false
+          setIsRefreshing(true)
+          setPullProgress(0)
+          window.location.reload()
+        }
+      }
+    }
+    
+    const handleTouchEnd = () => {
+      pulling = false
+      setPullProgress(0)
+    }
+    
+    document.addEventListener('touchstart', handleTouchStart, { passive: true })
+    document.addEventListener('touchmove', handleTouchMove, { passive: true })
+    document.addEventListener('touchend', handleTouchEnd, { passive: true })
+    
+    return () => {
+      document.removeEventListener('touchstart', handleTouchStart)
+      document.removeEventListener('touchmove', handleTouchMove)
+      document.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [isRefreshing])
 
   if (!user) return <>{children}</>
 
@@ -40,6 +88,18 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-slate-50 relative pb-20 md:pb-0 font-sans text-slate-800">
+      
+      {/* Pull to Refresh Visual Indicator (Mobile Only) */}
+      <div 
+        className="md:hidden fixed top-0 left-0 right-0 flex justify-center z-50 pointer-events-none transition-transform"
+        style={{ transform: `translateY(${pullProgress > 0 ? pullProgress * 0.5 : -100}px)`, opacity: pullProgress / 100 }}
+      >
+        <div className="bg-white rounded-full shadow-lg p-2 border border-slate-100 flex items-center justify-center">
+          <RefreshCw className={`text-blue-500 ${isRefreshing ? 'animate-spin' : ''}`} size={24} style={{ transform: `rotate(${pullProgress * 3.6}deg)` }} />
+        </div>
+      </div>
+
+
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-r shadow-sm fixed top-0 bottom-0 left-0 print:hidden">
         <div className="p-6">

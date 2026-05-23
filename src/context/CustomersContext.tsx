@@ -1,135 +1,221 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
+import React, { createContext, useContext, useMemo, useCallback } from 'react'
+import { collection, doc, setDoc, updateDoc, deleteDoc, getDocs, query, where, limit, orderBy, startAfter, arrayUnion } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 
 export type CustomerRecord = {
   id: string
   name: string
+  nameLowerCase?: string
   address: string
   phone: string
   isWholesale: boolean
   orderCount: number
   lastOrderISO: string
+  branchIds: string[]
+}
+
+export type PaginatedCustomers = {
+  data: CustomerRecord[]
+  lastDoc: any | null
+  hasMore: boolean
 }
 
 type CustomersContextType = {
-  customers: CustomerRecord[]
-  searchCustomers: (query: string) => CustomerRecord[]
-  createCustomer: (name: string, address: string, phone: string, isWholesale?: boolean) => Promise<void>
-  upsertCustomer: (name: string, address: string, phone: string) => Promise<void>
+  searchCustomerSuggestions: (searchQuery: string, branchId: string) => Promise<CustomerRecord[]>
+  fetchCustomersPaginated: (pageSize: number, lastDoc: any | null, searchQuery?: string) => Promise<PaginatedCustomers>
+  createCustomer: (name: string, address: string, phone: string, branchId: string, isWholesale?: boolean) => Promise<void>
+  upsertCustomer: (name: string, address: string, phone: string, branchId: string) => Promise<void>
   updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
   deleteCustomer: (id: string) => Promise<void>
   toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
-  getCustomerByName: (name: string) => CustomerRecord | undefined
+  migrateCustomersToBahay: () => Promise<void>
+  fetchWholesaleCustomers: () => Promise<CustomerRecord[]>
 }
 
 const CustomersContext = createContext<CustomersContextType | undefined>(undefined)
 
 export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [customers, setCustomers] = useState<CustomerRecord[]>([])
 
-  useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, 'customers'), (snapshot) => {
-      const fetched: CustomerRecord[] = []
-      snapshot.forEach((doc) => {
-        const data = doc.data()
-        fetched.push({
-          id: doc.id,
-          name: data.name || '',
-          address: data.address || '',
-          phone: data.phone || '',
-          isWholesale: data.isWholesale || false,
-          orderCount: data.orderCount || 0,
-          lastOrderISO: data.lastOrderISO || '',
-        })
-      })
-      // Sort by most recent order first
-      fetched.sort((a, b) => new Date(b.lastOrderISO).getTime() - new Date(a.lastOrderISO).getTime())
-      setCustomers(fetched)
+  const searchCustomerSuggestions = useCallback(async (searchQuery: string, branchId: string): Promise<CustomerRecord[]> => {
+    const q = searchQuery.trim().toLowerCase()
+    if (q.length < 2) return []
+
+    const endQuery = q + '\uf8ff'
+    
+    const dbQuery = query(
+      collection(db, 'customers'),
+      where('nameLowerCase', '>=', q),
+      where('nameLowerCase', '<=', endQuery),
+      limit(10)
+    )
+    
+    const snap = await getDocs(dbQuery)
+    const results: CustomerRecord[] = []
+    
+    snap.forEach(d => {
+      const data = d.data() as any
+      const branches = data.branchIds || []
+      // Only suggest if branch matches or it's a legacy customer
+      if (branches.length === 0 || branches.includes(branchId)) {
+        results.push({ id: d.id, ...data } as CustomerRecord)
+      }
     })
-    return () => unsubscribe()
+    
+    return results
   }, [])
 
-  const searchCustomers = useCallback((query: string): CustomerRecord[] => {
-    const q = query.trim().toLowerCase()
-    if (!q) return customers
-    return customers.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.address.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q)
-    )
-  }, [customers])
+  const fetchCustomersPaginated = useCallback(async (pageSize: number, lastDocSnap: any | null, searchQuery: string = ''): Promise<PaginatedCustomers> => {
+    let qConstraints: any[] = []
+    
+    if (searchQuery.trim()) {
+      const sq = searchQuery.trim().toLowerCase()
+      // Try nameLowerCase first (post-migration), fall back to fetching all if no results
+      qConstraints.push(where('nameLowerCase', '>=', sq))
+      qConstraints.push(where('nameLowerCase', '<=', sq + '\uf8ff'))
+      qConstraints.push(orderBy('nameLowerCase', 'asc'))
+    } else {
+      qConstraints.push(orderBy('name', 'asc'))
+    }
+    
+    if (lastDocSnap) {
+      qConstraints.push(startAfter(lastDocSnap))
+    }
+    
+    qConstraints.push(limit(pageSize))
+    
+    let snap = await getDocs(query(collection(db, 'customers'), ...qConstraints))
+    
+    // If searching returned no results, try a client-side filter as fallback
+    // (handles pre-migration data that lacks nameLowerCase)
+    if (snap.empty && searchQuery.trim()) {
+      const fallbackSnap = await getDocs(query(collection(db, 'customers'), orderBy('name', 'asc')))
+      const sq = searchQuery.trim().toLowerCase()
+      const filtered: CustomerRecord[] = []
+      fallbackSnap.forEach(d => {
+        const data = d.data()
+        if ((data.name || '').toLowerCase().includes(sq)) {
+          filtered.push({ id: d.id, ...data } as CustomerRecord)
+        }
+      })
+      return {
+        data: filtered.slice(0, pageSize),
+        lastDoc: null,
+        hasMore: false
+      }
+    }
+    
+    const results: CustomerRecord[] = []
+    snap.forEach(d => results.push({ id: d.id, ...d.data() } as CustomerRecord))
+    
+    return {
+      data: results,
+      lastDoc: snap.docs[snap.docs.length - 1] || null,
+      hasMore: snap.docs.length === pageSize
+    }
+  }, [])
 
-  const getCustomerByName = useCallback((name: string): CustomerRecord | undefined => {
-    const nameKey = name.trim().toLowerCase()
-    return customers.find((c) => c.name.trim().toLowerCase() === nameKey)
-  }, [customers])
-
-  // Create or update a customer when an order is placed
-  const upsertCustomer = useCallback(async (name: string, address: string, phone: string) => {
+  const upsertCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string) => {
     if (!name.trim()) return
     const nameKey = name.trim().toLowerCase()
-    const existing = customers.find((c) => c.name.trim().toLowerCase() === nameKey)
-
-    if (existing) {
-      await updateDoc(doc(db, 'customers', existing.id), {
-        address: address || existing.address,
-        phone: phone || existing.phone,
-        orderCount: existing.orderCount + 1,
+    
+    const q = query(collection(db, 'customers'), where('nameLowerCase', '==', nameKey), limit(1))
+    const snap = await getDocs(q)
+    
+    if (!snap.empty) {
+      const existingDoc = snap.docs[0]
+      const data = existingDoc.data()
+      await updateDoc(existingDoc.ref, {
+        address: address || data.address,
+        phone: phone || data.phone,
+        orderCount: (data.orderCount || 0) + 1,
         lastOrderISO: new Date().toISOString(),
+        branchIds: arrayUnion(branchId)
       })
     } else {
       const id = crypto.randomUUID()
       const newCustomer: CustomerRecord = {
         id,
         name: name.trim(),
+        nameLowerCase: nameKey,
         address: address.trim(),
         phone: phone.trim(),
         isWholesale: false,
         orderCount: 1,
         lastOrderISO: new Date().toISOString(),
+        branchIds: [branchId]
       }
       await setDoc(doc(db, 'customers', id), newCustomer)
     }
-  }, [customers])
+  }, [])
+
+  const createCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string, isWholesale: boolean = false) => {
+    const id = crypto.randomUUID()
+    const newCustomer: CustomerRecord = {
+      id,
+      name: name.trim(),
+      nameLowerCase: name.trim().toLowerCase(),
+      address: address.trim(),
+      phone: phone.trim(),
+      isWholesale,
+      orderCount: 0,
+      lastOrderISO: new Date().toISOString(),
+      branchIds: [branchId]
+    }
+    await setDoc(doc(db, 'customers', id), newCustomer)
+  }, [])
 
   const updateCustomer = useCallback(async (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => {
-    await updateDoc(doc(db, 'customers', id), updates)
+    const finalUpdates: any = { ...updates }
+    if (updates.name) {
+      finalUpdates.nameLowerCase = updates.name.trim().toLowerCase()
+    }
+    await updateDoc(doc(db, 'customers', id), finalUpdates)
   }, [])
 
   const toggleWholesale = useCallback(async (id: string, isWholesale: boolean) => {
     await updateDoc(doc(db, 'customers', id), { isWholesale })
   }, [])
 
-  const createCustomer = useCallback(async (name: string, address: string, phone: string, isWholesale: boolean = false) => {
-    const id = crypto.randomUUID()
-    const newCustomer: CustomerRecord = {
-      id,
-      name: name.trim(),
-      address: address.trim(),
-      phone: phone.trim(),
-      isWholesale,
-      orderCount: 0,
-      lastOrderISO: new Date().toISOString(),
-    }
-    await setDoc(doc(db, 'customers', id), newCustomer)
-  }, [])
-
   const deleteCustomer = useCallback(async (id: string) => {
     await deleteDoc(doc(db, 'customers', id))
   }, [])
 
+  const migrateCustomersToBahay = useCallback(async () => {
+    const snap = await getDocs(collection(db, 'customers'))
+    const promises: Promise<void>[] = []
+    snap.forEach((d) => {
+      const data = d.data()
+      promises.push(updateDoc(d.ref, {
+        branchIds: ['bahay'],
+        nameLowerCase: (data.name || '').toLowerCase()
+      }))
+    })
+    await Promise.all(promises)
+    console.log(`Migrated ${promises.length} customers to bahay`)
+  }, [])
+
+  const fetchWholesaleCustomers = useCallback(async (): Promise<CustomerRecord[]> => {
+    const q = query(
+      collection(db, 'customers'),
+      where('isWholesale', '==', true)
+    )
+    const snap = await getDocs(q)
+    const results: CustomerRecord[] = []
+    snap.forEach(d => results.push({ id: d.id, ...d.data() } as CustomerRecord))
+    return results
+  }, [])
+
   const value = useMemo(() => ({
-    customers,
-    searchCustomers,
+    searchCustomerSuggestions,
+    fetchCustomersPaginated,
     createCustomer,
     upsertCustomer,
     updateCustomer,
     deleteCustomer,
     toggleWholesale,
-    getCustomerByName,
-  }), [customers, searchCustomers, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, getCustomerByName])
+    migrateCustomersToBahay,
+    fetchWholesaleCustomers,
+  }), [searchCustomerSuggestions, fetchCustomersPaginated, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, migrateCustomersToBahay, fetchWholesaleCustomers])
 
   return (
     <CustomersContext.Provider value={value}>

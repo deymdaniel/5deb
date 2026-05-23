@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
+import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, query, where, getDocs, orderBy } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { BRANCHES } from '../lib/branches'
 
@@ -45,6 +45,7 @@ type OrdersContextType = {
   getOrdersByBranch: (branchId: string) => OrderRecord[]
   getOrderById: (id: string) => OrderRecord | null
   deleteOrder: (id: string) => Promise<void>
+  fetchOrdersByDate: (dateStrISOStart: string, dateStrISOEnd: string, branchId: string) => Promise<OrderRecord[]>
 }
 
 const OrdersContext = createContext<OrdersContextType | undefined>(undefined)
@@ -106,6 +107,30 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   
   const getOrderById = useCallback((id: string) => orders.find((o) => o.id === id) || null, [orders])
 
+  const fetchOrdersByDate = useCallback(async (dateStrISOStart: string, dateStrISOEnd: string, branchId: string) => {
+    let q = query(
+      collection(db, 'orders'),
+      where('createdAtISO', '>=', dateStrISOStart),
+      where('createdAtISO', '<=', dateStrISOEnd),
+      orderBy('createdAtISO', 'desc')
+    )
+    
+    if (branchId !== 'all') {
+      // Need a composite index if doing where + where + orderBy
+      // To avoid index errors, we'll fetch by date and filter by branch locally
+      // since the number of orders per day is very small
+    }
+
+    const snapshot = await getDocs(q)
+    const results: OrderRecord[] = []
+    snapshot.forEach((doc) => {
+      results.push({ id: doc.id, ...doc.data() } as OrderRecord)
+    })
+    
+    if (branchId === 'all') return results
+    return results.filter(o => o.branchId === branchId)
+  }, [])
+
   const value = useMemo(() => ({
     orders,
     createOrder,
@@ -116,7 +141,8 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     getOrdersByBranch,
     getOrderById,
     deleteOrder,
-  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById, deleteOrder])
+    fetchOrdersByDate,
+  }), [orders, createOrder, updateOrderStatus, updateOrderPaymentType, getOrdersToday, getDeliveriesTodayByBranch, getOrdersByBranch, getOrderById, deleteOrder, fetchOrdersByDate])
 
   return (
     <OrdersContext.Provider value={value}>
