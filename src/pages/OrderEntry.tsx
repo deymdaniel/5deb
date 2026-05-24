@@ -1,15 +1,14 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, Tag, FileText, X } from 'lucide-react'
+import { Plus, Trash2, CheckCircle2, ShoppingBag, MapPin, Phone, User, CreditCard, Clock, FileText, X } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
 import { usePrices } from '../context/PricesContext'
-import { getDiscountForBranch } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
-  const { prices, wholesalePrices, discounts, activeProducts } = usePrices()
+  const { prices, wholesalePrices, activeProducts } = usePrices()
   const { createOrder } = useOrders()
   const { searchCustomerSuggestions, upsertCustomer } = useCustomers()
   const navigate = useNavigate()
@@ -23,7 +22,7 @@ const OrderEntry = () => {
   const [handledBy, setHandledBy] = useState('')
   const [items, setItems] = useState([{ productId: '11kg-roskas', qty: 1 }])
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const [applyDiscount, setApplyDiscount] = useState(false)
+  const [discountPerUnit, setDiscountPerUnit] = useState<number>(0)
 
   const [suggestions, setSuggestions] = useState<any[]>([])
   const [selectedCustomerObj, setSelectedCustomerObj] = useState<any>(null)
@@ -70,13 +69,12 @@ const OrderEntry = () => {
       const unitPrice = activePrices[it.productId] ?? p?.basePrice ?? 0
       const lineSubtotal = unitPrice * it.qty
       sub += lineSubtotal
-      if (applyDiscount && !isWholesale) {
-        const d = getDiscountForBranch(branch.id, it.productId, discounts) * it.qty
-        disc += d
+      if (!isWholesale && discountPerUnit > 0) {
+        disc += discountPerUnit * it.qty
       }
     }
     return { subtotal: sub, discountTotal: disc, total: sub - disc }
-  }, [items, activePrices, applyDiscount, isWholesale, discounts, activeProducts, branch.id])
+  }, [items, activePrices, discountPerUnit, isWholesale, activeProducts])
 
   const saveOrder = async () => {
     const normalizedItems = items
@@ -84,14 +82,14 @@ const OrderEntry = () => {
         const p = activeProducts.find((d) => d.id === it.productId)
         const unitPrice = activePrices[it.productId] ?? p?.basePrice ?? 0
         if (!p || it.qty <= 0) return null
-        const discountPerUnit = (applyDiscount && !isWholesale) ? getDiscountForBranch(branch.id, it.productId, discounts) : 0
+        const discPerUnitVal = !isWholesale ? discountPerUnit : 0
         return {
           productId: p.id,
           productName: p.name,
           qty: it.qty,
           unitPriceSnapshot: unitPrice,
-          discountPerUnit,
-          lineTotal: (unitPrice - discountPerUnit) * it.qty,
+          discountPerUnit: discPerUnitVal,
+          lineTotal: (unitPrice - discPerUnitVal) * it.qty,
         }
       })
       .filter((it): it is NonNullable<typeof it> => it !== null)
@@ -126,11 +124,11 @@ const OrderEntry = () => {
       setNotes('')
       setHandledBy('')
       setItems([{ productId: '11kg-roskas', qty: 1 }])
-      setApplyDiscount(false)
+      setDiscountPerUnit(0)
 
       navigate(`/receipt/${newOrderId}`)
-      if (orderType === 'delivery') {
-        upsertCustomer(customerName.trim(), customerAddress.trim(), customerPhone.trim(), branch.id)
+      if (finalCustomerName.toLowerCase() !== 'walk-in') {
+        await upsertCustomer(finalCustomerName, customerAddress.trim(), customerPhone.trim(), branch.id, discountPerUnit)
       }
     } catch (error: any) {
       console.error('Failed to create order:', error)
@@ -172,6 +170,10 @@ const OrderEntry = () => {
                     onChange={(e) => {
                       setCustomerName(e.target.value)
                       setShowSuggestions(true)
+                      if (selectedCustomerObj && e.target.value !== selectedCustomerObj.name) {
+                        setSelectedCustomerObj(null)
+                        setDiscountPerUnit(0)
+                      }
                     }} 
                     onFocus={() => setShowSuggestions(true)}
                   />
@@ -201,6 +203,7 @@ const OrderEntry = () => {
                           setCustomerAddress(sug.address)
                           if (sug.phone) setCustomerPhone(sug.phone)
                           setSelectedCustomerObj(sug)
+                          setDiscountPerUnit(sug.defaultDiscount || 0)
                           setShowSuggestions(false)
                         }}
                         >
@@ -281,7 +284,7 @@ const OrderEntry = () => {
               {items.map((it, idx) => {
                 const pInfo = activeProducts.find((d) => d.id === it.productId)
                 const unitPrice = activePrices[it.productId] ?? pInfo?.basePrice ?? 0
-                const discAmt = (applyDiscount && !isWholesale) ? getDiscountForBranch(branch.id, it.productId, discounts) : 0
+                const discAmt = (!isWholesale && discountPerUnit > 0) ? discountPerUnit : 0
                 return (
                   <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex-1 min-w-0">
@@ -454,21 +457,24 @@ const OrderEntry = () => {
               </div>
             </div>
 
-            {/* Discount Toggle — hidden for wholesale */}
+            {/* Discount per Unit Input — hidden for wholesale */}
             {!isWholesale && (
               <div>
-                <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Discount</h3>
-                <button
-                  onClick={() => setApplyDiscount(!applyDiscount)}
-                  className={`w-full py-3 px-4 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all ${
-                    applyDiscount
-                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 text-slate-500 hover:border-slate-300'
-                  }`}
-                >
-                  <Tag size={16} />
-                  {applyDiscount ? '✓ Discount Applied' : 'Apply Discount'}
-                </button>
+                <h3 className="text-sm font-black text-slate-600 uppercase tracking-wider mb-3">Discount per Unit (₱)</h3>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-lg text-slate-500">₱</span>
+                  <input
+                    type="number"
+                    min="0"
+                    className="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                    placeholder="0"
+                    value={discountPerUnit || ''}
+                    onChange={(e) => {
+                      const val = Number(e.target.value)
+                      setDiscountPerUnit(isNaN(val) ? 0 : val)
+                    }}
+                  />
+                </div>
               </div>
             )}
 

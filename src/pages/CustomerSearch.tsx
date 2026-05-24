@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2, ChevronLeft, ChevronRight, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2, ChevronLeft, ChevronRight, Loader2, ChevronDown, ChevronUp, Tag } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
@@ -195,9 +195,9 @@ const CustomerSearch = () => {
   const { user } = useAuth()
   const { branch } = useBranch()
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
+  const [editForm, setEditForm] = useState({ name: '', address: '', phone: '', defaultDiscount: 0 })
   const [showAddForm, setShowAddForm] = useState(false)
-  const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false })
+  const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false, defaultDiscount: 0 })
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [expandedCustomerId, setExpandedCustomerId] = useState<string | null>(null)
 
@@ -255,12 +255,12 @@ const CustomerSearch = () => {
 
   const startEdit = (c: CustomerRecord) => {
     setEditingId(c.id)
-    setEditForm({ name: c.name, address: c.address, phone: c.phone })
+    setEditForm({ name: c.name, address: c.address, phone: c.phone, defaultDiscount: c.defaultDiscount || 0 })
   }
 
   const cancelEdit = () => {
     setEditingId(null)
-    setEditForm({ name: '', address: '', phone: '' })
+    setEditForm({ name: '', address: '', phone: '', defaultDiscount: 0 })
   }
 
   const saveEdit = async () => {
@@ -269,6 +269,7 @@ const CustomerSearch = () => {
       name: editForm.name.trim(),
       address: editForm.address.trim(),
       phone: editForm.phone.trim(),
+      defaultDiscount: Number(editForm.defaultDiscount) || 0,
     })
     setEditingId(null)
     // Refresh current page
@@ -331,6 +332,17 @@ const CustomerSearch = () => {
                 placeholder="Phone Number (Optional)"
               />
             </div>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400">₱</span>
+              <input
+                type="number"
+                min="0"
+                className="w-full pl-8 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                value={addForm.defaultDiscount || ''}
+                onChange={(e) => setAddForm({ ...addForm, defaultDiscount: Number(e.target.value) || 0 })}
+                placeholder="Default Discount per Tank (₱) (Optional)"
+              />
+            </div>
           </div>
           <button
             onClick={() => setAddForm({ ...addForm, isWholesale: !addForm.isWholesale })}
@@ -346,8 +358,8 @@ const CustomerSearch = () => {
           <button
             onClick={async () => {
               if (!addForm.name.trim()) return alert('Please enter a customer name.')
-              await createCustomer(addForm.name, addForm.address, addForm.phone, branch.id, addForm.isWholesale)
-              setAddForm({ name: '', address: '', phone: '', isWholesale: false })
+              await createCustomer(addForm.name, addForm.address, addForm.phone, branch.id, addForm.isWholesale, addForm.defaultDiscount || 0)
+              setAddForm({ name: '', address: '', phone: '', isWholesale: false, defaultDiscount: 0 })
               setShowAddForm(false)
               loadCustomers(null, true)
             }}
@@ -418,6 +430,17 @@ const CustomerSearch = () => {
                       placeholder="Phone Number"
                     />
                   </div>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400">₱</span>
+                    <input
+                      type="number"
+                      min="0"
+                      className="w-full pl-8 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                      value={editForm.defaultDiscount || ''}
+                      onChange={(e) => setEditForm({ ...editForm, defaultDiscount: Number(e.target.value) || 0 })}
+                      placeholder="Default Discount per Tank (₱)"
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-3 pt-2">
                   <button 
@@ -449,6 +472,11 @@ const CustomerSearch = () => {
                           <Store size={12} /> WHOLESALE
                         </span>
                       )}
+                      {c.defaultDiscount && c.defaultDiscount > 0 ? (
+                        <span className="text-xs font-black text-emerald-700 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                          <Tag size={12} /> ₱{c.defaultDiscount} OFF/UNIT
+                        </span>
+                      ) : null}
                     </div>
                     
                     <div className="space-y-2 mt-2">

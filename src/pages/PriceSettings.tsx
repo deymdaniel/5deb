@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { Tag, Store, Percent, ChevronDown, ChevronUp, User, Plus, Trash2 } from 'lucide-react'
 import { BRANCHES } from '../lib/branches'
 import { usePrices } from '../context/PricesContext'
@@ -52,8 +52,8 @@ const PriceInput = ({
 }
 
 const PriceSettings = () => {
-  const { prices, wholesalePrices, discounts, updatePrice, updateWholesalePrice, updateDiscount, activeProducts, customProducts, addCustomProduct, updateCustomProduct } = usePrices()
-  const { fetchWholesaleCustomers } = useCustomers()
+  const { prices, wholesalePrices, updatePrice, updateWholesalePrice, activeProducts, customProducts, addCustomProduct, updateCustomProduct } = usePrices()
+  const { fetchWholesaleCustomers, fetchDiscountedCustomers, updateCustomer } = useCustomers()
   
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(['bahay']))
   
@@ -61,10 +61,19 @@ const PriceSettings = () => {
   const [newProdPrice, setNewProdPrice] = useState('0')
 
   const [wholesaleCustomers, setWholesaleCustomers] = useState<CustomerRecord[]>([])
+  const [discountedCustomers, setDiscountedCustomers] = useState<CustomerRecord[]>([])
 
   useEffect(() => {
     fetchWholesaleCustomers().then(setWholesaleCustomers)
   }, [fetchWholesaleCustomers])
+
+  const loadDiscounted = useCallback(() => {
+    fetchDiscountedCustomers().then(setDiscountedCustomers)
+  }, [fetchDiscountedCustomers])
+
+  useEffect(() => {
+    loadDiscounted()
+  }, [loadDiscounted])
 
   const toggleSection = (id: string) => {
     setOpenSections(prev => {
@@ -305,8 +314,8 @@ const PriceSettings = () => {
               <Percent size={22} className="text-white" />
             </div>
             <div className="text-left">
-              <h3 className="text-xl font-black text-slate-900">Discounts</h3>
-              <p className="text-sm font-bold text-slate-500 mt-0.5">Per unit, in pesos</p>
+              <h3 className="text-xl font-black text-slate-900">Customer Discounts</h3>
+              <p className="text-sm font-bold text-slate-500 mt-0.5">Active discount per unit per customer</p>
             </div>
           </div>
           <div className="text-slate-500">
@@ -316,30 +325,92 @@ const PriceSettings = () => {
         {openSections.has('discounts') && (
           <div className="mt-2 bg-white rounded-2xl shadow-sm border border-emerald-200 p-6 space-y-6">
             <p className="text-base text-slate-500 font-bold">
-              Set the peso discount per tank for each store. Staff can toggle this on/off per order. Does not apply to wholesale customers.
+              Manage saved discounts for retail customers. Adjusting to ₱0 will remove the customer's default discount.
             </p>
-            {BRANCHES.map((branch) => (
-              <div key={branch.id} className="space-y-3">
-                <h4 className="text-base font-black text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
-                  <span className={`w-3 h-3 rounded-full ${branch.color} inline-block`}></span>
-                  {branch.name} Branch Defaults
-                </h4>
-                <div className="space-y-1 pl-4">
-                  {activeProducts.map((prod) => (
-                    <div key={prod.id} className="flex items-center justify-between gap-4 py-3 border-b border-slate-50 last:border-0">
-                      <span className="text-base font-bold text-slate-800 min-w-0">{prod.name}</span>
-                      <PriceInput
-                        value={discounts[branch.id]?.[prod.id] || 0}
-                        onSave={(v) => updateDiscount(branch.id, prod.id, v)}
-                        prefix="-₱"
-                        accentClass="text-emerald-600"
-                        bgClass="bg-emerald-50/50"
-                      />
-                    </div>
-                  ))}
-                </div>
+            {discountedCustomers.length === 0 ? (
+              <div className="text-center text-slate-500 py-4 text-base font-bold italic">
+                No customers currently have saved discounts.
               </div>
-            ))}
+            ) : (
+              <div className="space-y-6">
+                {/* Group by Branches */}
+                {BRANCHES.map((branch) => {
+                  const branchCustomers = discountedCustomers.filter(c => 
+                    c.branchIds && c.branchIds.includes(branch.id)
+                  )
+                  if (branchCustomers.length === 0) return null
+                  
+                  return (
+                    <div key={branch.id} className="space-y-3">
+                      <h4 className="text-base font-black text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+                        <span className={`w-3 h-3 rounded-full ${branch.color} inline-block`}></span>
+                        {branch.name} Branch
+                      </h4>
+                      <div className="space-y-3 pl-4">
+                        {branchCustomers.map((c) => (
+                          <div key={c.id} className="flex items-center justify-between bg-white rounded-xl px-5 py-4 border border-emerald-105 shadow-sm">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-base shadow-sm">
+                                {c.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="font-extrabold text-slate-800 text-base">{c.name}</span>
+                                <span className="text-xs text-slate-500 font-semibold">{c.address || 'No address'}</span>
+                              </div>
+                            </div>
+                            <PriceInput
+                              value={c.defaultDiscount || 0}
+                              onSave={async (v) => {
+                                await updateCustomer(c.id, { defaultDiscount: v })
+                                loadDiscounted()
+                              }}
+                              prefix="-₱"
+                              accentClass="text-emerald-600"
+                              bgClass="bg-emerald-50/50"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+
+                {/* Legacy / Unassigned Customers */}
+                {discountedCustomers.filter(c => !c.branchIds || c.branchIds.length === 0).length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="text-base font-black text-slate-500 flex items-center gap-2 border-b border-slate-100 pb-2">
+                      <span className="w-3 h-3 rounded-full bg-slate-300 inline-block"></span>
+                      Other / Legacy Customers
+                    </h4>
+                    <div className="space-y-3 pl-4">
+                      {discountedCustomers.filter(c => !c.branchIds || c.branchIds.length === 0).map((c) => (
+                        <div key={c.id} className="flex items-center justify-between bg-white rounded-xl px-5 py-4 border border-slate-100 shadow-sm">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-black text-base shadow-sm">
+                              {c.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-extrabold text-slate-800 text-base">{c.name}</span>
+                              <span className="text-xs text-slate-500 font-semibold">{c.address || 'No address'}</span>
+                            </div>
+                          </div>
+                          <PriceInput
+                            value={c.defaultDiscount || 0}
+                            onSave={async (v) => {
+                              await updateCustomer(c.id, { defaultDiscount: v })
+                              loadDiscounted()
+                            }}
+                            prefix="-₱"
+                            accentClass="text-slate-600"
+                            bgClass="bg-slate-50"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

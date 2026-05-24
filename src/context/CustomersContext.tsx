@@ -12,6 +12,7 @@ export type CustomerRecord = {
   orderCount: number
   lastOrderISO: string
   branchIds: string[]
+  defaultDiscount?: number
 }
 
 export type PaginatedCustomers = {
@@ -23,13 +24,14 @@ export type PaginatedCustomers = {
 type CustomersContextType = {
   searchCustomerSuggestions: (searchQuery: string, branchId: string) => Promise<CustomerRecord[]>
   fetchCustomersPaginated: (pageSize: number, lastDoc: any | null, searchQuery?: string) => Promise<PaginatedCustomers>
-  createCustomer: (name: string, address: string, phone: string, branchId: string, isWholesale?: boolean) => Promise<void>
-  upsertCustomer: (name: string, address: string, phone: string, branchId: string) => Promise<void>
-  updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => Promise<void>
+  createCustomer: (name: string, address: string, phone: string, branchId: string, isWholesale?: boolean, defaultDiscount?: number) => Promise<void>
+  upsertCustomer: (name: string, address: string, phone: string, branchId: string, defaultDiscount?: number) => Promise<void>
+  updateCustomer: (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone' | 'defaultDiscount'>>) => Promise<void>
   deleteCustomer: (id: string) => Promise<void>
   toggleWholesale: (id: string, isWholesale: boolean) => Promise<void>
 
   fetchWholesaleCustomers: () => Promise<CustomerRecord[]>
+  fetchDiscountedCustomers: () => Promise<CustomerRecord[]>
 }
 
 const CustomersContext = createContext<CustomersContextType | undefined>(undefined)
@@ -114,7 +116,7 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [])
 
-  const upsertCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string) => {
+  const upsertCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string, defaultDiscount?: number) => {
     if (!name.trim()) return
     const nameKey = name.trim().toLowerCase()
     
@@ -129,7 +131,8 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         phone: phone || data.phone,
         orderCount: (data.orderCount || 0) + 1,
         lastOrderISO: new Date().toISOString(),
-        branchIds: arrayUnion(branchId)
+        branchIds: arrayUnion(branchId),
+        defaultDiscount: defaultDiscount !== undefined ? defaultDiscount : (data.defaultDiscount ?? 0)
       })
     } else {
       const id = crypto.randomUUID()
@@ -142,13 +145,14 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isWholesale: false,
         orderCount: 1,
         lastOrderISO: new Date().toISOString(),
-        branchIds: [branchId]
+        branchIds: [branchId],
+        defaultDiscount: defaultDiscount ?? 0
       }
       await setDoc(doc(db, 'customers', id), newCustomer)
     }
   }, [])
 
-  const createCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string, isWholesale: boolean = false) => {
+  const createCustomer = useCallback(async (name: string, address: string, phone: string, branchId: string, isWholesale: boolean = false, defaultDiscount: number = 0) => {
     const id = crypto.randomUUID()
     const newCustomer: CustomerRecord = {
       id,
@@ -159,12 +163,13 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       isWholesale,
       orderCount: 0,
       lastOrderISO: new Date().toISOString(),
-      branchIds: [branchId]
+      branchIds: [branchId],
+      defaultDiscount
     }
     await setDoc(doc(db, 'customers', id), newCustomer)
   }, [])
 
-  const updateCustomer = useCallback(async (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone'>>) => {
+  const updateCustomer = useCallback(async (id: string, updates: Partial<Pick<CustomerRecord, 'name' | 'address' | 'phone' | 'defaultDiscount'>>) => {
     const finalUpdates: any = { ...updates }
     if (updates.name) {
       finalUpdates.nameLowerCase = updates.name.trim().toLowerCase()
@@ -193,6 +198,17 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return results
   }, [])
 
+  const fetchDiscountedCustomers = useCallback(async (): Promise<CustomerRecord[]> => {
+    const q = query(
+      collection(db, 'customers'),
+      where('defaultDiscount', '>', 0)
+    )
+    const snap = await getDocs(q)
+    const results: CustomerRecord[] = []
+    snap.forEach(d => results.push({ id: d.id, ...d.data() } as CustomerRecord))
+    return results
+  }, [])
+
   const value = useMemo(() => ({
     searchCustomerSuggestions,
     fetchCustomersPaginated,
@@ -202,7 +218,8 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     deleteCustomer,
     toggleWholesale,
     fetchWholesaleCustomers,
-  }), [searchCustomerSuggestions, fetchCustomersPaginated, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, fetchWholesaleCustomers])
+    fetchDiscountedCustomers,
+  }), [searchCustomerSuggestions, fetchCustomersPaginated, createCustomer, upsertCustomer, updateCustomer, deleteCustomer, toggleWholesale, fetchWholesaleCustomers, fetchDiscountedCustomers])
 
   return (
     <CustomersContext.Provider value={value}>
