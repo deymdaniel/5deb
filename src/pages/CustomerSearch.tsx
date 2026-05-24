@@ -4,7 +4,7 @@ import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { type OrderRecord } from '../context/OrdersContext'
-import { collection, query, where, getDocs, orderBy } from 'firebase/firestore'
+import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 
 type HistoryPanelProps = {
@@ -24,8 +24,7 @@ const CustomerOrderHistoryPanel = ({ customerName }: HistoryPanelProps) => {
       try {
         const q = query(
           collection(db, 'orders'),
-          where('customerName', '==', customerName),
-          orderBy('createdAtISO', 'desc')
+          where('customerName', '==', customerName)
         )
         const snap = await getDocs(q)
         if (!active) return
@@ -34,6 +33,8 @@ const CustomerOrderHistoryPanel = ({ customerName }: HistoryPanelProps) => {
         snap.forEach(d => {
           list.push({ id: d.id, ...d.data() } as OrderRecord)
         })
+        // Sort by date descending locally to avoid requiring composite indexes
+        list.sort((a, b) => b.createdAtISO.localeCompare(a.createdAtISO))
         setCustomerOrders(list)
       } catch (err) {
         console.error("Error fetching customer history:", err)
