@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "emulator": "npx firebase-tools emulators:start --import=./firestore_export --export-on-exit"
+    "emulator": "npx firebase-tools emulators:start --import=./firebase-export-17795672323836WccR2 --export-on-exit"
   },
   "dependencies": {
     "clsx": "^2.1.1",
