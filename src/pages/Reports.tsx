@@ -411,7 +411,7 @@ export default function Reports() {
   if (!isMounted) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="animate-spin text-blue-650" size={32} />
+        <Loader2 className="animate-spin text-blue-600" size={32} />
         <p className="text-slate-400 font-black text-sm">Loading reports...</p>
       </div>
     )
@@ -424,7 +424,7 @@ export default function Reports() {
         <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
           <BarChart3 size={32} />
         </div>
-        <h3 className="text-xl font-extrabold text-slate-850">Desktop Only Page</h3>
+        <h3 className="text-xl font-extrabold text-slate-800">Desktop Only Page</h3>
         <p className="text-slate-500 text-sm max-w-xs font-semibold leading-relaxed">
           Business reports and charts are optimized for larger viewports. Please log in on your MacBook or PC to view.
         </p>
@@ -491,8 +491,8 @@ export default function Reports() {
       </div>
 
       {/* Date Pickers for Custom Range (always visible but shows 'custom' active if custom picker selected) */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-150 shadow-xs flex flex-col sm:flex-row gap-4 items-center justify-between text-sm">
-        <span className="font-extrabold text-slate-650 flex items-center gap-2">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-4 items-center justify-between text-sm">
+        <span className="font-extrabold text-slate-600 flex items-center gap-2">
           <Calendar size={18} className="text-blue-500" /> Active Date Range
         </span>
         <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full sm:w-auto">
@@ -515,7 +515,7 @@ export default function Reports() {
       {/* STATS OVERVIEW CARDS (Always 4 columns on desktop, stacked on mobile) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Total Revenue */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Total Revenue</p>
             <h3 className="text-2xl font-black text-slate-900 mt-1">₱{stats.totalRevenue.toLocaleString()}</h3>
@@ -537,7 +537,7 @@ export default function Reports() {
         </div>
 
         {/* Avg Daily Revenue */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Avg Daily Revenue</p>
             <h3 className="text-2xl font-black text-slate-900 mt-1">₱{Math.round(stats.avgDailyRevenue).toLocaleString()}</h3>
@@ -548,7 +548,7 @@ export default function Reports() {
         </div>
 
         {/* Total Volume */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Tanks Sold</p>
             <h3 className="text-2xl font-black text-slate-900 mt-1">{stats.totalTanks.toLocaleString()} units</h3>
@@ -559,7 +559,7 @@ export default function Reports() {
         </div>
 
         {/* Growth vs Previous Period */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Prev Period Revenue</p>
             <h3 className="text-2xl font-black text-slate-800 mt-1">₱{stats.prevRevenue.toLocaleString()}</h3>
@@ -571,11 +571,11 @@ export default function Reports() {
       </div>
 
       {/* SECTION 1: REVENUE AND VOLUME TRENDS (DESKTOP-FIRST FULL WIDTH CHART) */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-sm space-y-4">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <TrendingUp className="text-blue-600" size={22} />
-            <h3 className="text-lg font-black text-slate-900">Revenue & volume Trends</h3>
+            <h3 className="text-lg font-black text-slate-900">Revenue & Volume Trends</h3>
           </div>
           <span className="text-2xs font-extrabold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-1 rounded-md md:hidden animate-pulse">
             Swipe horizontally to view ← →
@@ -588,8 +588,8 @@ export default function Reports() {
               <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="dateLabel" stroke="#94a3b8" fontSize={10} fontWeight="bold" tickLine={false} />
-                <YAxis yAxisId="left" stroke="#3b82f6" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `₱${v >= 1000 ? v/1000 + 'k' : v}`} />
-                <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+                <YAxis yAxisId="left" stroke="#2563eb" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `₱${v >= 1000 ? v/1000 + 'k' : v}`} />
+                <YAxis yAxisId="right" orientation="right" stroke="#059669" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }} 
                   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -602,8 +602,8 @@ export default function Reports() {
                   }}
                 />
                 <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
-                <Bar yAxisId="left" dataKey="revenue" fill="#3b82f6" name="revenue" radius={[6, 6, 0, 0]} maxBarSize={30} />
-                <Line yAxisId="right" type="monotone" dataKey="volume" stroke="#10b981" name="volume" strokeWidth={3} dot={{ r: 3, strokeWidth: 2 }} />
+                <Bar yAxisId="left" dataKey="revenue" fill="#2563eb" name="revenue" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                <Line yAxisId="right" type="monotone" dataKey="volume" stroke="#059669" name="volume" strokeWidth={3} dot={{ r: 3, strokeWidth: 2 }} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -613,10 +613,10 @@ export default function Reports() {
       {/* SECTION 2: PEAK AND WEAK DEMAND (SIDE BY SIDE ON DESKTOP, STACKED ON MOBILE) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Day of Week averages */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-sm space-y-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <CalendarDays className="text-purple-650" size={20} /> Average Orders by Day
+              <CalendarDays className="text-purple-600" size={20} /> Average Orders by Day
             </h3>
             <span className="text-2xs font-extrabold text-slate-400 flex items-center gap-1">
               <Info size={12} /> Highlights slow days in red
@@ -637,7 +637,7 @@ export default function Reports() {
                   {weekdayData.map((entry, index) => (
                     <Cell 
                       key={`cell-${index}`} 
-                      fill={entry.isWeak ? '#f43f5e' : '#8b5cf6'} 
+                      fill={entry.isWeak ? '#e11d48' : '#7c3aed'} 
                     />
                   ))}
                 </Bar>
@@ -659,7 +659,7 @@ export default function Reports() {
         </div>
 
         {/* Hourly distribution */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-150 shadow-sm space-y-4">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
             <Clock className="text-amber-500" size={20} /> Hourly Order Placement (6AM - 9PM)
           </h3>
@@ -674,7 +674,7 @@ export default function Reports() {
                   contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
                   formatter={(value) => [`${value} total orders`, 'Orders Count']}
                 />
-                <Bar dataKey="count" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="#d97706" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -689,7 +689,7 @@ export default function Reports() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Left Column: Interval statistics & histogram */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-150 shadow-sm space-y-6">
+        <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <div className="border-b pb-4">
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <Users className="text-sky-600" size={20} /> Reorder Habits
@@ -698,7 +698,7 @@ export default function Reports() {
           </div>
 
           {/* Average interval stats badge */}
-          <div className="bg-slate-50 border border-slate-150 rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-xs">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-xs">
             <span className="text-2xs font-black text-slate-500 uppercase tracking-widest">
               Repeat Customer Rhythm
             </span>
@@ -735,7 +735,7 @@ export default function Reports() {
                   <XAxis dataKey="name" stroke="#94a3b8" fontSize={9} fontWeight="bold" tickLine={false} />
                   <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={{ borderRadius: '10px' }} formatter={(val) => [`${val} customers`, 'Customers']} />
-                  <Bar dataKey="count" fill="#0ea5e9" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="count" fill="#0284c7" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -743,7 +743,7 @@ export default function Reports() {
         </div>
 
         {/* Right Column: DUE FOR REORDER CALLING CARDS TABLE */}
-        <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-150 shadow-sm space-y-4">
+        <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="border-b pb-4 flex justify-between items-center">
             <div>
               <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
@@ -794,12 +794,12 @@ export default function Reports() {
                           {c.phone ? (
                             <a
                               href={`tel:${c.phone}`}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-black rounded-lg transition-colors cursor-pointer shadow-xs"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-black rounded-lg transition-colors cursor-pointer shadow-xs"
                             >
                               <Phone size={12} /> Call
                             </a>
                           ) : (
-                            <span className="text-2xs font-bold text-slate-450 italic">No phone</span>
+                            <span className="text-2xs font-bold text-slate-400 italic">No phone</span>
                           )}
                         </td>
                       </tr>
@@ -811,7 +811,7 @@ export default function Reports() {
               {/* Mobile Card List (Hidden on Desktop) */}
               <div className="md:hidden space-y-3">
                 {customerReorderStats.overdueList.slice(0, overdueLimit).map((c) => (
-                  <div key={c.customerName} className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-xs">
+                  <div key={c.customerName} className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-xs">
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <h4 className="font-extrabold text-slate-900 text-base leading-snug">{c.originalName}</h4>

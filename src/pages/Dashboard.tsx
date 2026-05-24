@@ -264,7 +264,7 @@ const Dashboard = () => {
           <h1 className="text-3xl font-black tracking-tight text-slate-900">Dashboard</h1>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-500 font-bold text-sm mt-1">
             <span>{formattedDate}</span>
-            <span className="text-slate-350">•</span>
+            <span className="text-slate-300">•</span>
             <span className="text-blue-600 font-extrabold">{user?.name} ({user?.role === 'admin' ? 'Admin' : branch.name})</span>
           </div>
         </div>
@@ -359,7 +359,7 @@ const Dashboard = () => {
                       <h3 className="text-xl font-black text-slate-900 leading-tight">{b.name} Branch</h3>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {totalCount === 0 ? (
-                          <span className="text-emerald-700 bg-emerald-50 border border-emerald-250 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                          <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
                             ✓ All caught up
                           </span>
                         ) : (
@@ -387,27 +387,27 @@ const Dashboard = () => {
                 {isOpen && (
                   <div className="p-5 md:p-6 bg-slate-50/30 border-t border-slate-100 space-y-6">
                     {totalCount === 0 ? (
-                      <div className="text-center py-8 text-slate-550 font-bold italic bg-white rounded-xl border border-dashed border-slate-200">
+                      <div className="text-center py-8 text-slate-500 font-bold italic bg-white rounded-xl border border-dashed border-slate-200">
                         No pending deliveries or unpaid accounts.
                       </div>
                     ) : (
                       <>
                         {pending.length > 0 && (
                           <div>
-                            <h4 className="text-xs font-black text-orange-655 uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <h4 className="text-xs font-black text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                               Pending Deliveries & Pickups ({pending.length})
                             </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                               {pending.map(o => <OrderCard key={o.id} o={o} />)}
                             </div>
                           </div>
                         )}
                         {unpaid.length > 0 && (
                           <div className="pt-2">
-                            <h4 className="text-xs font-black text-rose-655 uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <h4 className="text-xs font-black text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                               Unpaid Accounts ({unpaid.length})
                             </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                               {unpaid.map(o => <OrderCard key={o.id} o={o} />)}
                             </div>
                           </div>
@@ -434,7 +434,7 @@ const Dashboard = () => {
                   <h3 className="text-xs font-black text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                     Pending Deliveries / Pickups ({staffPendingOrders.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {staffPendingOrders.map(o => <OrderCard key={o.id} o={o} />)}
                   </div>
                 </div>
@@ -445,7 +445,7 @@ const Dashboard = () => {
                   <h3 className="text-xs font-black text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                     Unpaid Accounts ({staffUnpaidOrders.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {staffUnpaidOrders.map(o => <OrderCard key={o.id} o={o} />)}
                   </div>
                 </div>
@@ -481,8 +481,8 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {deliveryByBranch.map((entry) => {
           const pct = Math.min(100, Math.round((entry.count / goal) * 100))
-          let colorClass = 'bg-blue-accent'
-          let fillClass = 'bg-blue-500'
+          let colorClass: string
+          let fillClass: string
           if (pct >= 100) { colorClass = 'bg-emerald-50'; fillClass = 'bg-emerald-500' }
           else if (pct >= 50) { colorClass = 'bg-amber-50'; fillClass = 'bg-amber-500' }
           else { colorClass = 'bg-red-50'; fillClass = 'bg-red-500' }

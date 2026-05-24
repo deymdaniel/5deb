@@ -240,7 +240,7 @@ export default function Layout({ children }: LayoutProps) {
           opacity: pullProgress > 0 ? Math.min(pullProgress / 80, 1) : 0 
         }}
       >
-        <div className="bg-blue-600 text-white rounded-full shadow-lg px-4 py-2 border border-blue-750 flex items-center gap-2 text-sm font-black shadow-blue-500/20">
+        <div className="bg-blue-600 text-white rounded-full shadow-lg px-4 py-2 border border-blue-700 flex items-center gap-2 text-sm font-black shadow-blue-500/20">
           <RefreshCw className={`shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} size={16} style={isRefreshing ? undefined : { transform: `rotate(${pullProgress * 3.6}deg)` }} />
           <span>
             {isRefreshing 
@@ -254,12 +254,14 @@ export default function Layout({ children }: LayoutProps) {
 
 
       {/* Main Content Area */}
-      <main 
-        className="flex-1 md:ml-64 p-4 md:p-8 w-full max-w-5xl mx-auto pb-8 md:pb-8 print:p-0 print:m-0 print:w-auto print:max-w-none transition-transform duration-150 ease-out"
-        style={{ transform: pullProgress > 0 ? `translateY(${pullProgress * 0.45}px)` : 'none' }}
-      >
-        {children}
-      </main>
+      <div className="flex-1 md:pl-64 w-full min-w-0">
+        <main 
+          className="p-4 md:p-8 w-full max-w-[1400px] mx-auto pb-8 md:pb-8 print:p-0 print:m-0 print:w-auto print:max-w-none transition-transform duration-150 ease-out"
+          style={{ transform: pullProgress > 0 ? `translateY(${pullProgress * 0.45}px)` : 'none' }}
+        >
+          {children}
+        </main>
+      </div>
 
       {/* FAB (Floating Action Button) for Mobile */}
       {location.pathname !== '/order' && (

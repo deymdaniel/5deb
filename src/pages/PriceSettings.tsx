@@ -275,7 +275,7 @@ const PriceSettings = () => {
                     </div>
                     <button 
                       onClick={() => updateCustomProduct(prod.id, { isHidden: true })}
-                      className="w-11 h-11 flex items-center justify-center bg-white border-2 border-red-150 text-red-500 hover:bg-red-50 rounded-xl transition-all cursor-pointer shrink-0 shadow-sm"
+                      className="w-11 h-11 flex items-center justify-center bg-white border-2 border-red-200 text-red-500 hover:bg-red-50 rounded-xl transition-all cursor-pointer shrink-0 shadow-sm"
                       title="Delete Product"
                     >
                       <Trash2 size={18} />

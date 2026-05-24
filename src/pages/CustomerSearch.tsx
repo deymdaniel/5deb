@@ -85,9 +85,9 @@ const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) 
           <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-1.5 text-xs font-black text-slate-400 uppercase tracking-wider border-b">
             <div className="col-span-3">Date</div>
             <div className="col-span-2">Branch</div>
-            <div className="col-span-4">Items</div>
-            <div className="col-span-1.5 text-right">Total</div>
-            <div className="col-span-1.5 text-right">Status</div>
+            <div className="col-span-3">Items</div>
+            <div className="col-span-2 text-right">Total</div>
+            <div className="col-span-2 text-right">Status</div>
           </div>
 
           <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1">
@@ -111,18 +111,18 @@ const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) 
                 </div>
                 
                 {/* Items */}
-                <div className="col-span-4 font-medium text-slate-800 break-words">
+                <div className="col-span-3 font-medium text-slate-800 break-words">
                   <span className="sm:hidden text-xs text-slate-400 block font-bold">Items:</span>
                   {ord.items.map((it) => `${it.qty}x ${it.productName}`).join(', ')}
                 </div>
                 
                 {/* Total */}
-                <div className="col-span-1.5 sm:text-right font-black text-slate-900">
+                <div className="col-span-2 sm:text-right font-black text-slate-900">
                   <span className="sm:hidden text-xs text-slate-400 font-bold">Total:</span> ₱{ord.total.toLocaleString()}
                 </div>
                 
                 {/* Status Badge */}
-                <div className="col-span-1.5 sm:text-right flex items-center justify-start sm:justify-end gap-1">
+                <div className="col-span-2 sm:text-right flex items-center justify-start sm:justify-end gap-1">
                   <span className="sm:hidden text-xs text-slate-400 font-bold">Status:</span>
                   <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-black ${
                     ord.status === 'completed' 
@@ -141,7 +141,7 @@ const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) 
           {customerOrders.length > visibleCount && (
             <button
               onClick={() => setVisibleCount(prev => prev + 20)}
-              className="w-full mt-2 py-2.5 text-sm font-black text-blue-650 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all cursor-pointer text-center border-none outline-none"
+              className="w-full mt-2 py-2.5 text-sm font-black text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all cursor-pointer text-center border-none outline-none"
             >
               Show More Orders ({customerOrders.length - visibleCount} remaining)
             </button>
@@ -265,7 +265,7 @@ const CustomerSearch = () => {
 
       {/* Add Customer Form */}
       {showAddForm && (
-        <div className="bg-white rounded-2xl shadow-md border border-blue-150 p-6 space-y-4 animate-in slide-in-from-top-4 duration-250">
+        <div className="bg-white rounded-2xl shadow-md border border-blue-200 p-6 space-y-4 animate-in slide-in-from-top-4 duration-250">
           <h3 className="font-black text-slate-900 text-xl">New Customer</h3>
           <div className="space-y-3">
             <div className="relative">
@@ -442,11 +442,11 @@ const CustomerSearch = () => {
                       <History size={14} className="text-slate-400 group-hover:text-blue-500" /> Orders
                     </span>
                     <div className="flex items-center gap-1">
-                      <span className="text-2xl font-black text-slate-850 group-hover:text-blue-700">{c.orderCount}</span>
+                      <span className="text-2xl font-black text-slate-800 group-hover:text-blue-700">{c.orderCount}</span>
                       {expandedCustomerId === c.id ? (
-                        <ChevronUp size={16} className="text-blue-605" />
+                        <ChevronUp size={16} className="text-blue-600" />
                       ) : (
-                        <ChevronDown size={16} className="text-slate-450 group-hover:text-blue-500" />
+                        <ChevronDown size={16} className="text-slate-400 group-hover:text-blue-500" />
                       )}
                     </div>
                   </button>
