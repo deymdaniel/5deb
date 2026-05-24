@@ -61,22 +61,67 @@ export const OrdersProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return
     }
 
-    const unsubscribe = onSnapshot(
+    const dateLimit = new Date()
+    dateLimit.setDate(dateLimit.getDate() - 45)
+    const dateLimitISO = dateLimit.toISOString()
+
+    const qRecent = query(
       collection(db, 'orders'),
+      where('createdAtISO', '>=', dateLimitISO)
+    )
+
+    const qUnpaid = query(
+      collection(db, 'orders'),
+      where('paymentType', '==', 'credit'),
+      where('status', '==', 'completed')
+    )
+
+    let recentOrders: OrderRecord[] = []
+    let unpaidOrders: OrderRecord[] = []
+
+    const updateState = () => {
+      const mergedMap = new Map<string, OrderRecord>()
+      recentOrders.forEach(o => mergedMap.set(o.id, o))
+      unpaidOrders.forEach(o => mergedMap.set(o.id, o))
+      
+      const sorted = Array.from(mergedMap.values())
+        .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+      
+      setOrders(sorted)
+    }
+
+    const unsubRecent = onSnapshot(
+      qRecent,
       (snapshot) => {
-        const fetchedOrders: OrderRecord[] = []
+        recentOrders = []
         snapshot.forEach((doc) => {
-          fetchedOrders.push({ id: doc.id, ...doc.data() } as OrderRecord)
+          recentOrders.push({ id: doc.id, ...doc.data() } as OrderRecord)
         })
-        // Sort descending by creation date
-        fetchedOrders.sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-        setOrders(fetchedOrders)
+        updateState()
       },
       (error) => {
-        console.error("Orders collection listener error:", error)
+        console.error("Recent orders listener error:", error)
       }
     )
-    return () => unsubscribe()
+
+    const unsubUnpaid = onSnapshot(
+      qUnpaid,
+      (snapshot) => {
+        unpaidOrders = []
+        snapshot.forEach((doc) => {
+          unpaidOrders.push({ id: doc.id, ...doc.data() } as OrderRecord)
+        })
+        updateState()
+      },
+      (error) => {
+        console.error("Unpaid orders listener error:", error)
+      }
+    )
+
+    return () => {
+      unsubRecent()
+      unsubUnpaid()
+    }
   }, [user])
 
   const createOrder = useCallback(async (orderData: Omit<OrderRecord, 'id' | 'createdAtISO' | 'status'>) => {

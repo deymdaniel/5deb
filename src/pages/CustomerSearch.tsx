@@ -3,21 +3,48 @@ import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Tr
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
-import { useOrders, type OrderRecord } from '../context/OrdersContext'
+import { type OrderRecord } from '../context/OrdersContext'
+import { collection, query, where, getDocs, orderBy } from 'firebase/firestore'
+import { db } from '../lib/firebase'
 
 type HistoryPanelProps = {
   customerName: string
-  orders: OrderRecord[]
 }
 
-const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) => {
+const CustomerOrderHistoryPanel = ({ customerName }: HistoryPanelProps) => {
+  const [customerOrders, setCustomerOrders] = useState<OrderRecord[]>([])
+  const [loading, setLoading] = useState(true)
   const [visibleCount, setVisibleCount] = useState(10)
 
-  const customerOrders = useMemo(() => {
-    return orders
-      .filter((o) => o.customerName.toLowerCase() === customerName.toLowerCase())
-      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
-  }, [orders, customerName])
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    
+    const fetchHistory = async () => {
+      try {
+        const q = query(
+          collection(db, 'orders'),
+          where('customerName', '==', customerName),
+          orderBy('createdAtISO', 'desc')
+        )
+        const snap = await getDocs(q)
+        if (!active) return
+        
+        const list: OrderRecord[] = []
+        snap.forEach(d => {
+          list.push({ id: d.id, ...d.data() } as OrderRecord)
+        })
+        setCustomerOrders(list)
+      } catch (err) {
+        console.error("Error fetching customer history:", err)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    
+    fetchHistory()
+    return () => { active = false }
+  }, [customerName])
 
   const stats = useMemo(() => {
     if (customerOrders.length === 0) {
@@ -46,6 +73,15 @@ const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) 
       usualBranch
     }
   }, [customerOrders])
+
+  if (loading) {
+    return (
+      <div className="mt-5 pt-5 border-t border-slate-100 flex items-center justify-center gap-2 py-4">
+        <Loader2 className="animate-spin text-blue-600" size={20} />
+        <span className="text-sm font-semibold text-slate-400">Loading order history...</span>
+      </div>
+    )
+  }
 
   return (
     <div className="mt-5 pt-5 border-t border-slate-100 animate-in fade-in duration-200 space-y-4 text-left">
@@ -157,7 +193,6 @@ const CustomerSearch = () => {
   const { updateCustomer, toggleWholesale, createCustomer, deleteCustomer, fetchCustomersPaginated } = useCustomers()
   const { user } = useAuth()
   const { branch } = useBranch()
-  const { orders } = useOrders()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
   const [showAddForm, setShowAddForm] = useState(false)
@@ -524,7 +559,7 @@ const CustomerSearch = () => {
 
             {/* Expanded Order History Accordion */}
             {expandedCustomerId === c.id && (
-              <CustomerOrderHistoryPanel customerName={c.name} orders={orders} />
+              <CustomerOrderHistoryPanel customerName={c.name} />
             )}
           </div>
         ))}

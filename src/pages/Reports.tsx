@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
-import { useOrders } from '../context/OrdersContext'
+import { useOrders, type OrderRecord } from '../context/OrdersContext'
+import { usePrices } from '../context/PricesContext'
 import { BRANCHES } from '../lib/branches'
 import { 
   BarChart3, 
@@ -29,18 +30,19 @@ import {
 } from 'recharts'
 
 export default function Reports() {
-  const { orders } = useOrders()
+  const { fetchOrdersByDate } = useOrders()
+  const { activeProducts } = usePrices()
 
   // State
   const [isMounted, setIsMounted] = useState(false)
   const [branchFilter, setBranchFilter] = useState<string>('all')
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | 'custom'>('30d')
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsMounted(true), 0)
-    return () => clearTimeout(timer)
-  }, [])
-  
+  // Reorder habits filters
+  const [reorderProductFilter, setReorderProductFilter] = useState<string>('all')
+  const [reorderExcludeWholesale, setReorderExcludeWholesale] = useState<boolean>(true)
+  const [reorderMinDaysFilter, setReorderMinDaysFilter] = useState<number>(3)
+
   // Calculate default dates for 30d preset on initial load
   const initialDates = useMemo(() => {
     const end = new Date()
@@ -55,6 +57,10 @@ export default function Reports() {
   const [startDate, setStartDate] = useState<string>(initialDates.start)
   const [endDate, setEndDate] = useState<string>(initialDates.end)
 
+  // Report database query states
+  const [rawReportOrders, setRawReportOrders] = useState<OrderRecord[]>([])
+  const [loading, setLoading] = useState(true)
+
   // Handle Preset Click
   const handlePresetSelect = (preset: '7d' | '30d' | '90d') => {
     setTimeRange(preset)
@@ -66,6 +72,52 @@ export default function Reports() {
     setStartDate(start.toLocaleDateString('en-CA'))
     setEndDate(end.toLocaleDateString('en-CA'))
   }
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsMounted(true), 0)
+    return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!isMounted) return
+
+    let active = true
+    const fetchData = async () => {
+      setLoading(true)
+      try {
+        const currentStart = new Date(startDate)
+        currentStart.setHours(0, 0, 0, 0)
+        const currentEnd = new Date(endDate)
+        currentEnd.setHours(23, 59, 59, 999)
+
+        const diffTime = Math.abs(currentEnd.getTime() - currentStart.getTime())
+        const prevStart = new Date(currentStart.getTime() - diffTime - 1)
+
+        const reorderStart = new Date()
+        reorderStart.setDate(reorderStart.getDate() - 180)
+
+        // Fetch from whichever is older (prevStart or reorderStart) to cover both comparison and reorder habits
+        const fetchStart = new Date(Math.min(prevStart.getTime(), reorderStart.getTime()))
+        const fetchEnd = new Date(Math.max(currentEnd.getTime(), Date.now()))
+
+        const fetched = await fetchOrdersByDate(fetchStart.toISOString(), fetchEnd.toISOString(), 'all')
+        if (active) {
+          setRawReportOrders(fetched)
+        }
+      } catch (err) {
+        console.error("Error fetching report data:", err)
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    fetchData()
+    return () => {
+      active = false
+    }
+  }, [startDate, endDate, fetchOrdersByDate, isMounted])
 
   // Handle manual date change
   const handleDateChange = (type: 'start' | 'end', val: string) => {
@@ -88,7 +140,7 @@ export default function Reports() {
 
   // Filtered Orders for the current period
   const filteredOrders = useMemo(() => {
-    return orders.filter(o => {
+    return rawReportOrders.filter(o => {
       // Branch filter
       if (branchFilter !== 'all' && o.branchId !== branchFilter) return false
       
@@ -101,7 +153,7 @@ export default function Reports() {
       
       return oDate >= start && oDate <= end
     })
-  }, [orders, branchFilter, startDate, endDate])
+  }, [rawReportOrders, branchFilter, startDate, endDate])
 
   // Previous Period Orders (for comparison calculations)
   const previousPeriodOrders = useMemo(() => {
@@ -116,12 +168,12 @@ export default function Reports() {
     const prevEnd = new Date(currentStart.getTime() - 1)
     const prevStart = new Date(currentStart.getTime() - diffTime - 1)
     
-    return orders.filter(o => {
+    return rawReportOrders.filter(o => {
       if (branchFilter !== 'all' && o.branchId !== branchFilter) return false
       const oDate = new Date(o.createdAtISO)
       return oDate >= prevStart && oDate <= prevEnd
     })
-  }, [orders, branchFilter, startDate, endDate])
+  }, [rawReportOrders, branchFilter, startDate, endDate])
 
   // --- STATS COMPUTATION ---
   const stats = useMemo(() => {
@@ -276,11 +328,21 @@ export default function Reports() {
 
   // --- SECTION 3: Customer Reorder Insights ---
   const customerReorderStats = useMemo(() => {
-    // 1. Group ALL orders by customerName (case-insensitive)
+    // 1. Group orders by customerName (case-insensitive) after applying filter settings
     const ordersByCustomer: Record<string, { createdAtISO: string; branchId: string; branchName: string }[]> = {}
     
-    orders.forEach(o => {
+    rawReportOrders.forEach(o => {
       if (o.status === 'cancelled') return
+      
+      // Exclude wholesale if checked
+      if (reorderExcludeWholesale && o.isWholesale) return
+      
+      // Filter by product if selected
+      if (reorderProductFilter !== 'all') {
+        const hasProduct = o.items.some(item => item.productId === reorderProductFilter)
+        if (!hasProduct) return
+      }
+
       const nameKey = o.customerName.trim().toLowerCase()
       if (!nameKey) return
       if (!ordersByCustomer[nameKey]) {
@@ -310,7 +372,7 @@ export default function Reports() {
       
       const lastOrder = customerOrders[customerOrders.length - 1]
       const lastOrderDate = new Date(lastOrder.createdAtISO)
-      const originalName = orders.find(o => o.customerName.toLowerCase() === nameKey)?.customerName || nameKey
+      const originalName = rawReportOrders.find(o => o.customerName.toLowerCase() === nameKey)?.customerName || nameKey
       
       if (customerOrders.length >= 2) {
         let totalGaps = 0
@@ -323,6 +385,9 @@ export default function Reports() {
         }
         const avgIntervalDays = totalGaps / (customerOrders.length - 1)
         
+        // Exclude if average gap is below threshold (daily/frequent orderers)
+        if (avgIntervalDays < reorderMinDaysFilter) return
+
         customerIntervals.push({
           customerName: nameKey,
           originalName,
@@ -385,7 +450,7 @@ export default function Reports() {
     const overdueList = repeatCustomers.map(c => {
       const daysSinceLastOrder = (today.getTime() - c.lastOrderDate.getTime()) / (1000 * 60 * 60 * 24)
       const daysOverdue = daysSinceLastOrder - c.avgIntervalDays
-      const phone = orders.find(o => o.customerName.toLowerCase() === c.customerName && o.customerPhone)?.customerPhone || ''
+      const phone = rawReportOrders.find(o => o.customerName.toLowerCase() === c.customerName && o.customerPhone)?.customerPhone || ''
       return {
         ...c,
         phone,
@@ -403,12 +468,12 @@ export default function Reports() {
       histogram,
       overdueList
     }
-  }, [orders, branchFilter])
+  }, [rawReportOrders, branchFilter, reorderProductFilter, reorderExcludeWholesale, reorderMinDaysFilter])
 
   // Overdue table paging
   const [overdueLimit, setOverdueLimit] = useState(10)
 
-  if (!isMounted) {
+  if (!isMounted || loading) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center gap-3">
         <Loader2 className="animate-spin text-blue-600" size={32} />
@@ -697,6 +762,56 @@ export default function Reports() {
             <p className="text-xs font-bold text-slate-400 mt-1">Analysis of repeat customer order gaps</p>
           </div>
 
+          {/* Habits Filters Control Panel */}
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3 text-sm">
+            <div className="font-extrabold text-slate-700 text-xs uppercase tracking-wider">Habits Filters</div>
+            
+            {/* Tank Filter */}
+            <div className="space-y-1">
+              <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Tank Type</label>
+              <select
+                value={reorderProductFilter}
+                onChange={(e) => setReorderProductFilter(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-sm font-bold shadow-2xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
+              >
+                <option value="all">All Tanks</option>
+                {activeProducts.map(prod => (
+                  <option key={prod.id} value={prod.id}>{prod.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Exclude Wholesale Toggle */}
+            <div className="flex items-center gap-2.5 pt-1">
+              <input
+                type="checkbox"
+                id="excludeWholesale"
+                checked={reorderExcludeWholesale}
+                onChange={(e) => setReorderExcludeWholesale(e.target.checked)}
+                className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500/20 cursor-pointer"
+              />
+              <label htmlFor="excludeWholesale" className="text-xs font-bold text-slate-600 cursor-pointer select-none">
+                Exclude Wholesale Customers
+              </label>
+            </div>
+
+            {/* Min Interval Threshold */}
+            <div className="space-y-1 pt-1">
+              <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Exclude Frequent Gaps</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  value={reorderMinDaysFilter || ''}
+                  onChange={(e) => setReorderMinDaysFilter(Number(e.target.value))}
+                  className="w-16 bg-white border border-slate-200 rounded-xl py-1.5 px-3 text-sm font-black shadow-2xs text-center outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                />
+                <span className="text-xs font-bold text-slate-500">days or faster (daily users)</span>
+              </div>
+            </div>
+          </div>
+
           {/* Average interval stats badge */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-xs">
             <span className="text-2xs font-black text-slate-500 uppercase tracking-widest">
@@ -760,10 +875,10 @@ export default function Reports() {
 
           {/* Desktop Table View / Mobile Card List */}
           {customerReorderStats.overdueList.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed">
+            <div className="p-8 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
               <Users size={32} className="mx-auto mb-2 opacity-20" />
               <p className="font-extrabold">No overdue customers.</p>
-              <p className="text-xs mt-0.5">All repeat customers are currently inside their normal reorder intervals.</p>
+              <p className="text-xs mt-0.5">All repeat customers are currently inside their normal intervals, or none match the active filters.</p>
             </div>
           ) : (
             <div className="space-y-4">
