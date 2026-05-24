@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, Users, PlusCircle, Settings, LogOut, History, RefreshCw } from 'lucide-react'
+import { Home, Users, PlusCircle, Settings, LogOut, History, RefreshCw, BarChart3 } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useAuth } from '../context/AuthContext'
 import { BRANCHES } from '../lib/branches'
@@ -81,6 +81,7 @@ export default function Layout({ children }: LayoutProps) {
   ]
 
   const adminItems = [
+    { name: 'Reports', path: '/reports', icon: BarChart3 },
     { name: 'Prices', path: '/prices', icon: Settings },
   ]
 

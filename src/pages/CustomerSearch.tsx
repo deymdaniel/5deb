@@ -1,26 +1,198 @@
-import { useState, useEffect } from 'react'
-import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { Search, User, MapPin, Phone, History, Pencil, Check, X, Store, Plus, Trash2, ChevronLeft, ChevronRight, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
 import { useCustomers, type CustomerRecord } from '../context/CustomersContext'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
+import { useOrders, type OrderRecord } from '../context/OrdersContext'
+
+type HistoryPanelProps = {
+  customerName: string
+  orders: OrderRecord[]
+}
+
+const CustomerOrderHistoryPanel = ({ customerName, orders }: HistoryPanelProps) => {
+  const [visibleCount, setVisibleCount] = useState(10)
+
+  const customerOrders = useMemo(() => {
+    return orders
+      .filter((o) => o.customerName.toLowerCase() === customerName.toLowerCase())
+      .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
+  }, [orders, customerName])
+
+  const stats = useMemo(() => {
+    if (customerOrders.length === 0) {
+      return { totalCount: 0, lastOrder: null, firstOrder: null, usualBranch: 'N/A' }
+    }
+    const lastOrder = customerOrders[0]
+    const firstOrder = customerOrders[customerOrders.length - 1]
+
+    const branchCounts: Record<string, number> = {}
+    customerOrders.forEach((o) => {
+      branchCounts[o.branchName] = (branchCounts[o.branchName] || 0) + 1
+    })
+    let usualBranch = 'N/A'
+    let maxCount = 0
+    Object.entries(branchCounts).forEach(([name, count]) => {
+      if (count > maxCount) {
+        maxCount = count
+        usualBranch = name
+      }
+    })
+
+    return {
+      totalCount: customerOrders.length,
+      lastOrder,
+      firstOrder,
+      usualBranch
+    }
+  }, [customerOrders])
+
+  return (
+    <div className="mt-5 pt-5 border-t border-slate-100 animate-in fade-in duration-200 space-y-4 text-left">
+      <h4 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+        <History size={18} className="text-blue-600" /> Complete Order History
+      </h4>
+      
+      {/* Quick Stats Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-xs">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Orders</p>
+          <p className="text-lg font-black text-slate-800">{stats.totalCount}</p>
+        </div>
+        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-xs">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Usual Branch</p>
+          <p className="text-lg font-black text-slate-800 truncate" title={stats.usualBranch}>{stats.usualBranch}</p>
+        </div>
+        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-xs">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Last Order</p>
+          <p className="text-sm font-extrabold text-slate-800">
+            {stats.lastOrder ? new Date(stats.lastOrder.createdAtISO).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}
+          </p>
+        </div>
+        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-xs">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">First Order</p>
+          <p className="text-sm font-extrabold text-slate-800">
+            {stats.firstOrder ? new Date(stats.firstOrder.createdAtISO).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}
+          </p>
+        </div>
+      </div>
+
+      {/* Orders List / Table */}
+      {customerOrders.length === 0 ? (
+        <p className="text-sm font-semibold text-slate-400 italic py-2">No orders found in database matching this name.</p>
+      ) : (
+        <div className="space-y-2">
+          <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-1.5 text-xs font-black text-slate-400 uppercase tracking-wider border-b">
+            <div className="col-span-3">Date</div>
+            <div className="col-span-2">Branch</div>
+            <div className="col-span-4">Items</div>
+            <div className="col-span-1.5 text-right">Total</div>
+            <div className="col-span-1.5 text-right">Status</div>
+          </div>
+
+          <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1">
+            {customerOrders.slice(0, visibleCount).map((ord) => (
+              <div key={ord.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 py-3 px-3 sm:items-center text-sm hover:bg-slate-50 rounded-lg transition-colors">
+                {/* Date */}
+                <div className="col-span-3 font-extrabold text-slate-700">
+                  {new Date(ord.createdAtISO).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </div>
+                
+                {/* Branch */}
+                <div className="col-span-2 flex items-center gap-1.5 font-bold text-slate-600 sm:text-xs">
+                  <span className="sm:hidden text-xs text-slate-400">Branch:</span>
+                  {ord.branchName}
+                </div>
+                
+                {/* Items */}
+                <div className="col-span-4 font-medium text-slate-800 break-words">
+                  <span className="sm:hidden text-xs text-slate-400 block font-bold">Items:</span>
+                  {ord.items.map((it) => `${it.qty}x ${it.productName}`).join(', ')}
+                </div>
+                
+                {/* Total */}
+                <div className="col-span-1.5 sm:text-right font-black text-slate-900">
+                  <span className="sm:hidden text-xs text-slate-400 font-bold">Total:</span> ₱{ord.total.toLocaleString()}
+                </div>
+                
+                {/* Status Badge */}
+                <div className="col-span-1.5 sm:text-right flex items-center justify-start sm:justify-end gap-1">
+                  <span className="sm:hidden text-xs text-slate-400 font-bold">Status:</span>
+                  <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-black ${
+                    ord.status === 'completed' 
+                      ? 'bg-emerald-100 text-emerald-800' 
+                      : ord.status === 'cancelled'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {ord.status.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {customerOrders.length > visibleCount && (
+            <button
+              onClick={() => setVisibleCount(prev => prev + 20)}
+              className="w-full mt-2 py-2.5 text-sm font-black text-blue-650 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all cursor-pointer text-center border-none outline-none"
+            >
+              Show More Orders ({customerOrders.length - visibleCount} remaining)
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 const CustomerSearch = () => {
   const [query, setQuery] = useState('')
   const { updateCustomer, toggleWholesale, createCustomer, deleteCustomer, fetchCustomersPaginated } = useCustomers()
   const { user } = useAuth()
   const { branch } = useBranch()
+  const { orders } = useOrders()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState({ name: '', address: '', phone: '' })
   const [showAddForm, setShowAddForm] = useState(false)
   const [addForm, setAddForm] = useState({ name: '', address: '', phone: '', isWholesale: false })
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [expandedCustomerId, setExpandedCustomerId] = useState<string | null>(null)
 
   const [results, setResults] = useState<CustomerRecord[]>([])
-  const [lastDoc, setLastDoc] = useState<any | null>(null)
+  const [lastDoc, setLastDoc] = useState<unknown | null>(null)
   const [hasMore, setHasMore] = useState(false)
-  const [pageHistory, setPageHistory] = useState<any[]>([null])
+  const [pageHistory, setPageHistory] = useState<unknown[]>([null])
   const [currentPage, setCurrentPage] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
+
+  const loadCustomers = useCallback(async (startDoc: unknown = null, isNewSearch = false) => {
+    setIsLoading(true)
+    try {
+      const res = await fetchCustomersPaginated(10, startDoc, query)
+      setResults(res.data)
+      setLastDoc(res.lastDoc)
+      setHasMore(res.hasMore)
+      if (!isNewSearch) {
+        setPageHistory(prev => {
+          if (!prev.includes(startDoc)) {
+            return [...prev, startDoc]
+          }
+          return prev
+        })
+      }
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [fetchCustomersPaginated, query])
 
   useEffect(() => {
     // Debounce search
@@ -30,26 +202,7 @@ const CustomerSearch = () => {
       loadCustomers(null, true)
     }, 400)
     return () => clearTimeout(timer)
-  }, [query])
-
-  const loadCustomers = async (startDoc: any = null, isNewSearch = false) => {
-    setIsLoading(true)
-    try {
-      const res = await fetchCustomersPaginated(10, startDoc, query)
-      setResults(res.data)
-      setLastDoc(res.lastDoc)
-      setHasMore(res.hasMore)
-      if (!isNewSearch) {
-        if (!pageHistory.includes(startDoc)) {
-          setPageHistory([...pageHistory, startDoc])
-        }
-      }
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  }, [query, loadCustomers])
 
   const nextPage = () => {
     if (!hasMore) return
@@ -276,12 +429,27 @@ const CustomerSearch = () => {
                 </div>
 
                 <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t border-slate-100 sm:border-0 shrink-0">
-                  <div className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 flex sm:flex-col items-center sm:items-center gap-2 sm:gap-0.5 min-w-[120px] sm:w-36 justify-center shadow-sm">
-                    <span className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1 shrink-0">
-                      <History size={14} className="text-slate-400" /> Orders
+                  <button
+                    onClick={() => setExpandedCustomerId(expandedCustomerId === c.id ? null : c.id)}
+                    className={`border rounded-2xl px-4 py-3 flex sm:flex-col items-center sm:items-center gap-2 sm:gap-0.5 min-w-[120px] sm:w-36 justify-center shadow-sm transition-all cursor-pointer active:scale-95 group ${
+                      expandedCustomerId === c.id
+                        ? 'bg-blue-50 border-blue-200 text-blue-700 font-black'
+                        : 'bg-slate-50 border-slate-100 hover:bg-blue-50 hover:border-blue-200 text-slate-800'
+                    }`}
+                    title="View Order History"
+                  >
+                    <span className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1 shrink-0 group-hover:text-blue-600">
+                      <History size={14} className="text-slate-400 group-hover:text-blue-500" /> Orders
                     </span>
-                    <span className="text-2xl font-black text-slate-800">{c.orderCount}</span>
-                  </div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-2xl font-black text-slate-850 group-hover:text-blue-700">{c.orderCount}</span>
+                      {expandedCustomerId === c.id ? (
+                        <ChevronUp size={16} className="text-blue-605" />
+                      ) : (
+                        <ChevronDown size={16} className="text-slate-450 group-hover:text-blue-500" />
+                      )}
+                    </div>
+                  </button>
                   
                   <div className="flex gap-2">
                     {user?.role === 'admin' && (
@@ -352,6 +520,11 @@ const CustomerSearch = () => {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Expanded Order History Accordion */}
+            {expandedCustomerId === c.id && (
+              <CustomerOrderHistoryPanel customerName={c.name} orders={orders} />
             )}
           </div>
         ))}
