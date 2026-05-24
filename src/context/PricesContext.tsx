@@ -58,25 +58,38 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           // Discounts
           if (data.discounts) {
-            const firstKey = Object.keys(data.discounts)[0]
-            const isBranchSpecific = firstKey && ['bahay', 'pasig-line', 'project-4'].includes(firstKey)
-            
-            if (isBranchSpecific) {
-              const merged = { ...DEFAULT_DISCOUNTS }
-              for (const branchId of Object.keys(data.discounts)) {
-                merged[branchId] = { ...(merged[branchId] || {}), ...data.discounts[branchId] }
-              }
-              setDiscounts(merged)
-            } else {
-              // Map old global format to each active branch
-              const merged = { ...DEFAULT_DISCOUNTS }
-              for (const branchId of Object.keys(merged)) {
-                for (const productId of Object.keys(data.discounts)) {
-                  merged[branchId][productId] = data.discounts[productId]
+            const cleanMerged: Record<string, Record<string, number>> = {}
+            for (const branchId of ['bahay', 'pasig-line', 'project-4']) {
+              cleanMerged[branchId] = { ...(DEFAULT_DISCOUNTS[branchId] || {}) }
+            }
+
+            const hasBranchSpecific = Object.keys(data.discounts).some(key => 
+              ['bahay', 'pasig-line', 'project-4'].includes(key) && 
+              data.discounts[key] && 
+              typeof data.discounts[key] === 'object' && 
+              !Array.isArray(data.discounts[key])
+            )
+
+            if (hasBranchSpecific) {
+              for (const branchId of Object.keys(cleanMerged)) {
+                if (data.discounts[branchId] && typeof data.discounts[branchId] === 'object') {
+                  cleanMerged[branchId] = { 
+                    ...cleanMerged[branchId], 
+                    ...data.discounts[branchId] 
+                  }
                 }
               }
-              setDiscounts(merged)
+            } else {
+              // Map old global format to each active branch
+              for (const branchId of Object.keys(cleanMerged)) {
+                for (const productId of Object.keys(data.discounts)) {
+                  if (typeof data.discounts[productId] === 'number') {
+                    cleanMerged[branchId][productId] = data.discounts[productId]
+                  }
+                }
+              }
             }
+            setDiscounts(cleanMerged)
           }
 
           // Custom Products
