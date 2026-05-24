@@ -7,13 +7,13 @@ import { useAuth } from './AuthContext'
 type PricesContextType = {
   prices: Record<string, BranchPrices>
   wholesalePrices: BranchPrices
-  discounts: Record<string, number>
+  discounts: Record<string, Record<string, number>>
   customProducts: Product[]
   allProducts: Product[]
   activeProducts: Product[]
   updatePrice: (branchId: string, productId: string, newPrice: number) => void
   updateWholesalePrice: (productId: string, newPrice: number) => void
-  updateDiscount: (productId: string, amount: number) => void
+  updateDiscount: (branchId: string, productId: string, amount: number) => void
   addCustomProduct: (product: Product) => void
   updateCustomProduct: (productId: string, updates: Partial<Product>) => void
 }
@@ -23,7 +23,7 @@ const PricesContext = createContext<PricesContextType | undefined>(undefined)
 export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [prices, setPrices] = useState<Record<string, BranchPrices>>(DEFAULT_PRICES)
   const [wholesalePrices, setWholesalePrices] = useState<BranchPrices>(DEFAULT_WHOLESALE_PRICES)
-  const [discounts, setDiscounts] = useState<Record<string, number>>(DEFAULT_DISCOUNTS)
+  const [discounts, setDiscounts] = useState<Record<string, Record<string, number>>>(DEFAULT_DISCOUNTS)
   const [customProducts, setCustomProducts] = useState<Product[]>([])
   const { user } = useAuth()
 
@@ -58,7 +58,25 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           // Discounts
           if (data.discounts) {
-            setDiscounts({ ...DEFAULT_DISCOUNTS, ...data.discounts })
+            const firstKey = Object.keys(data.discounts)[0]
+            const isBranchSpecific = firstKey && ['bahay', 'pasig-line', 'project-4'].includes(firstKey)
+            
+            if (isBranchSpecific) {
+              const merged = { ...DEFAULT_DISCOUNTS }
+              for (const branchId of Object.keys(data.discounts)) {
+                merged[branchId] = { ...(merged[branchId] || {}), ...data.discounts[branchId] }
+              }
+              setDiscounts(merged)
+            } else {
+              // Map old global format to each active branch
+              const merged = { ...DEFAULT_DISCOUNTS }
+              for (const branchId of Object.keys(merged)) {
+                for (const productId of Object.keys(data.discounts)) {
+                  merged[branchId][productId] = data.discounts[productId]
+                }
+              }
+              setDiscounts(merged)
+            }
           }
 
           // Custom Products
@@ -96,9 +114,11 @@ export const PricesProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     })
   }, [saveToFirestore])
 
-  const updateDiscount = useCallback((productId: string, amount: number) => {
+  const updateDiscount = useCallback((branchId: string, productId: string, amount: number) => {
     setDiscounts(prev => {
-      const next = { ...prev, [productId]: amount }
+      const next = { ...prev }
+      if (!next[branchId]) next[branchId] = {}
+      next[branchId] = { ...next[branchId], [productId]: amount }
       saveToFirestore({ discounts: next })
       return next
     })

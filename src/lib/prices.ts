@@ -42,10 +42,13 @@ const buildDefaultWholesalePrices = (): BranchPrices => {
 }
 
 // Build default discount amounts (per unit, in pesos)
-const buildDefaultDiscounts = (): Record<string, number> => {
-  const discounts: Record<string, number> = {}
-  DEFAULT_PRODUCTS.forEach(p => {
-    discounts[p.id] = 0
+const buildDefaultDiscounts = (): Record<string, Record<string, number>> => {
+  const discounts: Record<string, Record<string, number>> = {}
+  BRANCHES.forEach(b => {
+    discounts[b.id] = {}
+    DEFAULT_PRODUCTS.forEach(p => {
+      discounts[b.id][p.id] = 0
+    })
   })
   return discounts
 }
@@ -53,6 +56,17 @@ const buildDefaultDiscounts = (): Record<string, number> => {
 export const DEFAULT_PRICES = buildDefaultPrices()
 export const DEFAULT_WHOLESALE_PRICES = buildDefaultWholesalePrices()
 export const DEFAULT_DISCOUNTS = buildDefaultDiscounts()
+
+export const getDiscountForBranch = (
+  branchId: string,
+  productId: string,
+  liveDiscounts?: Record<string, Record<string, number>>
+): number => {
+  if (liveDiscounts && liveDiscounts[branchId] && typeof liveDiscounts[branchId][productId] === 'number') {
+    return liveDiscounts[branchId][productId]
+  }
+  return DEFAULT_DISCOUNTS[branchId]?.[productId] ?? 0
+}
 
 export const getPricesForBranch = (branchId: string, livePrices?: Record<string, BranchPrices>): BranchPrices => {
   if (livePrices && livePrices[branchId]) return livePrices[branchId]

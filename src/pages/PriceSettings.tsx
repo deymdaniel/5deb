@@ -314,20 +314,30 @@ const PriceSettings = () => {
           </div>
         </button>
         {openSections.has('discounts') && (
-          <div className="mt-2 bg-white rounded-2xl shadow-sm border border-emerald-200 p-6 space-y-1">
-            <p className="text-base text-slate-500 font-bold mb-4">
-              Set the peso discount per tank. Staff can toggle this on/off per order. Does not apply to wholesale customers.
+          <div className="mt-2 bg-white rounded-2xl shadow-sm border border-emerald-200 p-6 space-y-6">
+            <p className="text-base text-slate-500 font-bold">
+              Set the peso discount per tank for each store. Staff can toggle this on/off per order. Does not apply to wholesale customers.
             </p>
-            {activeProducts.map((prod) => (
-              <div key={prod.id} className="flex items-center justify-between gap-4 py-4 border-b border-slate-100 last:border-0">
-                <span className="text-lg font-bold text-slate-900 min-w-0">{prod.name}</span>
-                <PriceInput
-                  value={discounts[prod.id] || 0}
-                  onSave={(v) => updateDiscount(prod.id, v)}
-                  prefix="-₱"
-                  accentClass="text-emerald-600"
-                  bgClass="bg-emerald-50/50"
-                />
+            {BRANCHES.map((branch) => (
+              <div key={branch.id} className="space-y-3">
+                <h4 className="text-base font-black text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
+                  <span className={`w-3 h-3 rounded-full ${branch.color} inline-block`}></span>
+                  {branch.name} Branch Defaults
+                </h4>
+                <div className="space-y-1 pl-4">
+                  {activeProducts.map((prod) => (
+                    <div key={prod.id} className="flex items-center justify-between gap-4 py-3 border-b border-slate-50 last:border-0">
+                      <span className="text-base font-bold text-slate-800 min-w-0">{prod.name}</span>
+                      <PriceInput
+                        value={discounts[branch.id]?.[prod.id] || 0}
+                        onSave={(v) => updateDiscount(branch.id, prod.id, v)}
+                        prefix="-₱"
+                        accentClass="text-emerald-600"
+                        bgClass="bg-emerald-50/50"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>

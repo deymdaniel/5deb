@@ -5,6 +5,7 @@ import { useBranch } from '../context/BranchContext'
 import { useOrders } from '../context/OrdersContext'
 import { useCustomers } from '../context/CustomersContext'
 import { usePrices } from '../context/PricesContext'
+import { getDiscountForBranch } from '../lib/prices'
 
 const OrderEntry = () => {
   const { branch } = useBranch()
@@ -70,12 +71,12 @@ const OrderEntry = () => {
       const lineSubtotal = unitPrice * it.qty
       sub += lineSubtotal
       if (applyDiscount && !isWholesale) {
-        const d = (discounts[it.productId] || 0) * it.qty
+        const d = getDiscountForBranch(branch.id, it.productId, discounts) * it.qty
         disc += d
       }
     }
     return { subtotal: sub, discountTotal: disc, total: sub - disc }
-  }, [items, activePrices, applyDiscount, isWholesale, discounts, activeProducts])
+  }, [items, activePrices, applyDiscount, isWholesale, discounts, activeProducts, branch.id])
 
   const saveOrder = async () => {
     const normalizedItems = items
@@ -83,7 +84,7 @@ const OrderEntry = () => {
         const p = activeProducts.find((d) => d.id === it.productId)
         const unitPrice = activePrices[it.productId] ?? p?.basePrice ?? 0
         if (!p || it.qty <= 0) return null
-        const discountPerUnit = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
+        const discountPerUnit = (applyDiscount && !isWholesale) ? getDiscountForBranch(branch.id, it.productId, discounts) : 0
         return {
           productId: p.id,
           productName: p.name,
@@ -280,7 +281,7 @@ const OrderEntry = () => {
               {items.map((it, idx) => {
                 const pInfo = activeProducts.find((d) => d.id === it.productId)
                 const unitPrice = activePrices[it.productId] ?? pInfo?.basePrice ?? 0
-                const discAmt = (applyDiscount && !isWholesale) ? (discounts[it.productId] || 0) : 0
+                const discAmt = (applyDiscount && !isWholesale) ? getDiscountForBranch(branch.id, it.productId, discounts) : 0
                 return (
                   <div key={idx} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex-1 min-w-0">
