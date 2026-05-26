@@ -26,6 +26,7 @@ const OrderEntry = () => {
 
   const [suggestions, setSuggestions] = useState<any[]>([])
   const [selectedCustomerObj, setSelectedCustomerObj] = useState<any>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const fetchSugs = async () => {
@@ -77,6 +78,8 @@ const OrderEntry = () => {
   }, [items, activePrices, discountPerUnit, isWholesale, activeProducts])
 
   const saveOrder = async () => {
+    if (isSubmitting) return
+
     const normalizedItems = items
       .map((it) => {
         const p = activeProducts.find((d) => d.id === it.productId)
@@ -101,6 +104,7 @@ const OrderEntry = () => {
       return
     }
 
+    setIsSubmitting(true)
     try {
       const newOrderId = await createOrder({
         branchId: branch.id,
@@ -133,6 +137,8 @@ const OrderEntry = () => {
     } catch (error: any) {
       console.error('Failed to create order:', error)
       alert(`Failed to save order: ${error.message || 'Unknown error'}. Check console for details.`)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -499,9 +505,18 @@ const OrderEntry = () => {
 
             <button 
               onClick={saveOrder} 
-              className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-lg shadow-lg shadow-emerald-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              className={`w-full py-4 text-white rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 ${
+                isSubmitting 
+                  ? 'bg-emerald-400 cursor-not-allowed opacity-80' 
+                  : 'bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-500/30 active:scale-95'
+              }`}
             >
-              <CheckCircle2 size={24} /> Confirm & Save
+              {isSubmitting ? (
+                'Saving...'
+              ) : (
+                <><CheckCircle2 size={24} /> Confirm & Save</>
+              )}
             </button>
           </div>
         </div>
