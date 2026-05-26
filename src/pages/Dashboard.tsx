@@ -135,7 +135,7 @@ const Dashboard = () => {
             </div>
             <div className="flex items-center gap-3 text-xs font-bold text-blue-700 mt-1.5">
               <span className="flex items-center gap-1"><Store size={12}/> {o.branchName}</span>
-              <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-600' : isWarning ? 'text-orange-600' : 'text-slate-500'}`}><Clock size={12}/> {new Date(o.createdAtISO).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-600' : isWarning ? 'text-orange-600' : 'text-slate-500'}`}><Clock size={12}/> {new Date(o.createdAtISO).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
             </div>
           </div>
           <div className="text-right shrink-0">
