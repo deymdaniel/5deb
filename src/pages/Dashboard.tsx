@@ -12,7 +12,7 @@ const Dashboard = () => {
   const { user } = useAuth()
   const { branch } = useBranch()
   const goal = DEFAULT_GOAL
-  const { orders, getDeliveriesTodayByBranch, getOrdersToday, updateOrderStatus, updateOrderPaymentType, deleteOrder } = useOrders()
+  const { orders, getOrdersToday, updateOrderStatus, updateOrderPaymentType, deleteOrder } = useOrders()
   const { prices, activeProducts } = usePrices()
   const [showPriceList, setShowPriceList] = useState(false)
   const [priceListBranchId, setPriceListBranchId] = useState(branch.id)
@@ -78,11 +78,24 @@ const Dashboard = () => {
       .sort((a, b) => new Date(b.createdAtISO).getTime() - new Date(a.createdAtISO).getTime())
   }, [branch.id, orders])
 
-  const deliveryByBranch = useMemo(() => getDeliveriesTodayByBranch(), [getDeliveriesTodayByBranch])
-
   // Calculate Today's Money — exclude cancelled orders
   const todayOrders = useMemo(() => getOrdersToday(), [getOrdersToday])
   const todayValidOrders = useMemo(() => todayOrders.filter(o => o.status !== 'cancelled'), [todayOrders])
+
+  const deliveryByBranch = useMemo(() => {
+    return BRANCHES.map((b) => {
+      const branchOrders = todayOrders.filter(
+        (o) => o.branchId === b.id && o.status !== 'cancelled'
+      )
+      const count = branchOrders.reduce((sum, o) => {
+        const qty11kg = o.items
+          .filter((item) => item.productId === '11kg-roskas' || item.productId === '11kg-salpak')
+          .reduce((itemSum, item) => itemSum + item.qty, 0)
+        return sum + qty11kg
+      }, 0)
+      return { branch: b, count }
+    })
+  }, [todayOrders])
   const totalEarned = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.total, 0), [todayValidOrders])
   const totalTanks = useMemo(() => todayValidOrders.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0), 0), [todayValidOrders])
 
@@ -502,7 +515,7 @@ const Dashboard = () => {
               <div className="mb-2 flex items-end justify-between">
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-black text-slate-800 leading-none">{entry.count}</span>
-                  <span className="text-sm font-semibold text-slate-400">/ {goal} items</span>
+                  <span className="text-sm font-semibold text-slate-400">/ {goal} cylinders (11kg)</span>
                 </div>
               </div>
               
@@ -510,7 +523,7 @@ const Dashboard = () => {
                 <div className={`h-2 rounded-full ${fillClass} transition-all duration-500`} style={{ width: `${pct}%` }} />
               </div>
               <p className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 uppercase tracking-wider">
-                <Target size={12} /> Excludes Pickups
+                <Target size={12} /> Includes Deliveries & Pickups
               </p>
             </div>
           )
