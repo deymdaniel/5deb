@@ -255,22 +255,25 @@ export default function Reports() {
       current.setDate(current.getDate() + 1)
     }
     
-    // Aggregate order counts per weekday
-    const orderCounts = [0, 0, 0, 0, 0, 0, 0]
+    // Aggregate 11kg cylinder counts (Roskas & Salpak) per weekday
+    const cylinderCounts = [0, 0, 0, 0, 0, 0, 0]
     filteredOrders.forEach(o => {
       if (o.status === 'cancelled') return
       const day = new Date(o.createdAtISO).getDay()
-      orderCounts[day] += 1
+      const qty11kg = o.items
+        .filter(item => item.productId === '11kg-roskas' || item.productId === '11kg-salpak')
+        .reduce((sum, item) => sum + item.qty, 0)
+      cylinderCounts[day] += qty11kg
     })
     
     // Compute averages
     const result = daysOfWeek.map((day, idx) => {
       const numDays = weekdayCounts[idx] || 1
-      const avgOrders = orderCounts[idx] / numDays
+      const avgCylinders = cylinderCounts[idx] / numDays
       return {
         name: day,
-        average: parseFloat(avgOrders.toFixed(1)),
-        rawCount: orderCounts[idx],
+        average: parseFloat(avgCylinders.toFixed(1)),
+        rawCount: cylinderCounts[idx],
         isWeak: false
       }
     })
@@ -681,7 +684,7 @@ export default function Reports() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <CalendarDays className="text-purple-600" size={20} /> Average Orders by Day
+              <CalendarDays className="text-purple-600" size={20} /> Average 11kg Cylinders by Day
             </h3>
             <span className="text-2xs font-extrabold text-slate-400 flex items-center gap-1">
               <Info size={12} /> Highlights slow days in red
@@ -696,7 +699,7 @@ export default function Reports() {
                 <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }}
-                  formatter={(value) => [`${value} avg orders`, 'Average Orders']}
+                  formatter={(value) => [`${value} cylinders`, 'Average 11kg Cylinders']}
                 />
                 <Bar dataKey="average" radius={[4, 4, 0, 0]} maxBarSize={30}>
                   {weekdayData.map((entry, index) => (
