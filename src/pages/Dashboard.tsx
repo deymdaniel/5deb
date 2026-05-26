@@ -397,7 +397,7 @@ const Dashboard = () => {
                             <h4 className="text-xs font-black text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                               Pending Deliveries & Pickups ({pending.length})
                             </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                               {pending.map(o => <OrderCard key={o.id} o={o} />)}
                             </div>
                           </div>
@@ -407,7 +407,7 @@ const Dashboard = () => {
                             <h4 className="text-xs font-black text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                               Unpaid Accounts ({unpaid.length})
                             </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                               {unpaid.map(o => <OrderCard key={o.id} o={o} />)}
                             </div>
                           </div>
@@ -434,7 +434,7 @@ const Dashboard = () => {
                   <h3 className="text-xs font-black text-orange-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                     Pending Deliveries / Pickups ({staffPendingOrders.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {staffPendingOrders.map(o => <OrderCard key={o.id} o={o} />)}
                   </div>
                 </div>
@@ -445,7 +445,7 @@ const Dashboard = () => {
                   <h3 className="text-xs font-black text-rose-600 uppercase tracking-wider mb-3 flex items-center gap-2">
                     Unpaid Accounts ({staffUnpaidOrders.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {staffUnpaidOrders.map(o => <OrderCard key={o.id} o={o} />)}
                   </div>
                 </div>
