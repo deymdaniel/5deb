@@ -1,14 +1,6 @@
-@import 'tailwindcss';
-
-@theme {
-  --color-primary: #1e40af;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  --color-accent: #3b82f6;
-  --color-neutral-dark: #0f172a;
-  --color-neutral-muted: #475569;
-  --color-border-custom: #cbd5e1;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
   margin: 0;
