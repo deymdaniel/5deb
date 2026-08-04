@@ -36,8 +36,10 @@ firebase/emulator-data*
 firebase-debug.log*
 firestore-debug.log*
 
-# Brainstorming mockups
-.superpowers/
+# Agent files & internal skills
+.agent/
+.agents/
+
 
 
 
