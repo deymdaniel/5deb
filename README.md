@@ -1,72 +1,57 @@
 # Multi-Branch LPG Management System
 
-React + Vite + Tailwind + Firebase scaffold for a 3-branch LPG workflow:
-- Bahay
-- Pasig Line
-- Project 4
+A POS, inventory, and daily financial balancing web application built for multi-branch LPG businesses.
 
-## Current Implementation
+## Features
 
-- Multi-branch selector with branch color tags.
-- RBAC scaffold:
-  - Staff/Secretary: Dashboard, Order Entry, Customer Search, Receipt.
-  - Admin (Mom): full pages including Hauling, Price Settings, Reports.
-- Order entry supports:
-  - Delivery vs Pickup toggle
-  - Cash vs GCash
-  - Default products: 11kg, 5kg, 2.7kg (Superkalan)
-  - Price snapshotting in each saved order item.
-- Dashboard quota cards:
-  - Per-branch deliveries today vs goal of 30.
-  - Pickups excluded from quota count.
-- Consolidated Balancing page:
-  - Cash + GCash totals across all 3 branches (daily).
-  - Plant payment + branch expenses inputs.
-  - Net profit computation.
-- Searchable customer list from saved order history.
-- 58mm-style printable receipt from latest order.
+- **Multi-Branch Context**: Switch between branches with persistent state and color tagging.
+- **Role-Based Access Control**:
+  - **Staff**: Dashboard, Order Entry, Customer Directory, Receipts, Order History, and Expenses.
+  - **Admin**: Price Settings, Wholesale Discounts, Hauling Logs, Financial Reports, and Net Balancing.
+- **POS & Order Intake**:
+  - Delivery vs. pickup order tracking.
+  - Cash and GCash payment recording.
+  - Unit price snapshotting on every order item to preserve transaction history.
+- **Daily Financial Balancing**: Aggregates Cash, GCash, plant payments, and branch expenses to calculate daily net profit.
+- **Printable Receipts**: Built-in 58mm thermal receipt generator for POS printers.
+- **Customizable Configuration**: Branch names, products, base prices, and role labels are configurable via `.env` or `src/config/business.config.ts`.
 
-## Quick Start
+## Tech Stack
 
-```bash
-npm install
-npm run dev
-```
+- **Frontend**: React 19, TypeScript, Vite, React Router v7, Tailwind CSS v4
+- **Backend & Database**: Firebase Auth, Cloud Firestore, Local Firebase Emulator Suite
+- **Hosting**: Firebase Hosting
 
-Build check:
+## Local Setup
 
-```bash
-npm run build
-```
+1. **Clone & Install Dependencies**
+   ```bash
+   git clone https://github.com/your-username/5deb.git
+   cd 5deb
+   npm install
+   ```
 
-## Demo Auth (Current)
+2. **Environment Setup**
+   ```bash
+   cp .env.example .env
+   ```
 
-Login page currently includes a role picker for fast testing:
-- Staff/Secretary
-- Admin (Mom)
+3. **Run Development Server**
+   ```bash
+   npm run dev
+   ```
 
-This is local/demo auth storage for now; Firebase Auth integration is scaffolded and can replace this flow.
+## Project Layout
 
-## Firebase Folder Structure
+- `src/components/`: Layout and shared navigation components
+- `src/config/`: Business defaults and environment variable overrides
+- `src/context/`: React contexts (Auth, Branch, Orders, Prices, Customers)
+- `src/lib/`: Firebase initialization and RBAC helpers
+- `src/pages/`: Main application pages (Dashboard, Order Entry, History, Reports, Price Settings)
+- `firebase/`: Firestore security rules, indexes, and seed files
 
-- `firebase/.firebaserc`
-- `firebase/firebase.json`
-- `firebase/firestore.rules`
-- `firebase/firestore.indexes.json`
-- `firebase/seed/branches.seed.json`
-- `firebase/seed/users.seed.json`
+## License
 
-## Environment Variables
+MIT
 
-Create `.env` from `.env.example` and fill Firebase keys:
 
-```bash
-cp .env.example .env
-```
-
-For GitHub Actions / Firebase Hosting deploys, add the same `VITE_FIREBASE_*` values as repository secrets so the production build can inline them at build time.
-
-## Notes
-
-- Data persistence for orders/customers currently uses localStorage for quick iteration.
-- Firebase read/write wiring is prepared and can be enabled for production data.

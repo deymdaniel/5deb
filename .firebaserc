@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "deb-marketing"
+    "default": "deb-marketing",
+    "staging": "deb-marketing-staging"
   }
 }
+

@@ -1,16 +1,17 @@
 {
   "users": [
     {
-      "uid": "mom-admin",
-      "displayName": "Mom",
+      "uid": "admin-user",
+      "displayName": "Admin User",
       "role": "admin",
       "branchAccess": ["bahay", "pasig-line", "project-4"]
     },
     {
-      "uid": "staff-bahay",
-      "displayName": "Bahay Staff",
+      "uid": "staff-main",
+      "displayName": "Branch Staff",
       "role": "staff",
       "branchAccess": ["bahay"]
     }
   ]
 }
+

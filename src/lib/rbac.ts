@@ -1,9 +1,12 @@
+import { BUSINESS_CONFIG } from '../config/business.config'
+
 export type UserRole = 'staff' | 'admin'
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  staff: 'Staff/Secretary',
-  admin: 'Admin (Mom)',
+  staff: BUSINESS_CONFIG.roles.staff,
+  admin: BUSINESS_CONFIG.roles.admin,
 }
+
 
 export const PERMISSIONS = {
   staff: ['dashboard', 'order', 'customers', 'receipt', 'history', 'expenses'] as const,

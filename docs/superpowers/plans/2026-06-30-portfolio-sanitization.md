@@ -314,7 +314,7 @@
 
     // Roles
     { search: /Admin \(Mom\)/g, replace: 'Administrator' },
-    { search: /admin: 'Admin \(Mom\)'/g, replace: "admin: 'Administrator'" }
+    { search: /admin: 'Admin'/g, replace: "admin: 'Administrator'" }
   ];
 
   function processDir(dir) {

@@ -38,7 +38,7 @@ const CustomersContext = createContext<CustomersContextType | undefined>(undefin
 
 export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
-  const searchCustomerSuggestions = useCallback(async (searchQuery: string, branchId: string): Promise<CustomerRecord[]> => {
+  const searchCustomerSuggestions = useCallback(async (searchQuery: string, _branchId: string): Promise<CustomerRecord[]> => {
     const q = searchQuery.trim().toLowerCase()
     if (q.length < 2) return []
 
@@ -55,15 +55,22 @@ export const CustomersProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const results: CustomerRecord[] = []
     
     snap.forEach(d => {
-      const data = d.data() as any
-      const branches = data.branchIds || []
-      // Only suggest if branch matches or it's a legacy customer
-      if (branches.length === 0 || branches.includes(branchId)) {
-        results.push({ id: d.id, ...data } as CustomerRecord)
-      }
+      results.push({ id: d.id, ...d.data() } as CustomerRecord)
     })
     
-    return results
+    // Fallback: if no prefix match found, query up to 50 records and do a substring match
+    if (results.length === 0) {
+      const fallbackSnap = await getDocs(query(collection(db, 'customers'), limit(50)))
+      fallbackSnap.forEach(d => {
+        const data = d.data() as any
+        const name = (data.name || '').toLowerCase()
+        if (name.includes(q)) {
+          results.push({ id: d.id, ...data } as CustomerRecord)
+        }
+      })
+    }
+    
+    return results.slice(0, 10)
   }, [])
 
   const fetchCustomersPaginated = useCallback(async (pageSize: number, lastDocSnap: any | null, searchQuery: string = ''): Promise<PaginatedCustomers> => {

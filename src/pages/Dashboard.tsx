@@ -369,7 +369,7 @@ const Dashboard = () => {
                       {b.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-xl font-black text-slate-900 leading-tight">{b.name} Branch</h3>
+                      <h3 className="text-xl font-black text-slate-900 leading-tight">{b.name}</h3>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         {totalCount === 0 ? (
                           <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">

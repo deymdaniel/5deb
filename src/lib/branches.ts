@@ -1,13 +1,8 @@
-export type Branch = {
-  id: string
-  name: string
-  color: string
-}
+import { BUSINESS_CONFIG, type BranchConfig } from '../config/business.config'
 
-export const BRANCHES: Branch[] = [
-  { id: 'bahay', name: 'Bahay', color: 'bg-red-500' },
-  { id: 'pasig-line', name: 'Pasig Line', color: 'bg-yellow-500' },
-  { id: 'project-4', name: 'Project 4', color: 'bg-emerald-500' },
-]
+export type Branch = BranchConfig
 
-export const DEFAULT_GOAL = 30
+export const BRANCHES: Branch[] = BUSINESS_CONFIG.branches
+
+export const DEFAULT_GOAL = BUSINESS_CONFIG.defaultQuotaGoal
+

@@ -22,7 +22,11 @@ initFirebase()
 export const auth = getAuth()
 export const db = getFirestore()
 
-if (import.meta.env.DEV) {
+const shouldConnectEmulators =
+  import.meta.env.VITE_USE_EMULATORS === 'true' ||
+  (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== 'false')
+
+if (shouldConnectEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8081)
 }

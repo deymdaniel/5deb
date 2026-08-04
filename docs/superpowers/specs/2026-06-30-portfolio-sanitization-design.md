@@ -31,7 +31,7 @@ Once copied, the files in the new directory will be modified as follows:
 
 ### 3. Roles:
 * In `src/lib/rbac.ts`, change the display label:
-  * `"Admin (Mom)"` $\rightarrow$ `"Administrator"`
+  * `"Admin"` $\rightarrow$ `"Administrator"`
 
 ---
 

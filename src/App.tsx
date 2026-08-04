@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { OrdersProvider } from './context/OrdersContext'
 import { PricesProvider } from './context/PricesContext'
 import { CustomersProvider } from './context/CustomersContext'
+import EnvironmentBanner from './components/EnvironmentBanner'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -17,7 +18,9 @@ import Login from './pages/Login'
 
 function AppInner() {
   return (
-    <Layout>
+    <>
+      <EnvironmentBanner />
+      <Layout>
       <Routes>
         <Route path="/" element={<ProtectedRoute page="dashboard"><Dashboard /></ProtectedRoute>} />
         <Route path="/dashboard" element={<ProtectedRoute page="dashboard"><Dashboard /></ProtectedRoute>} />
@@ -30,6 +33,7 @@ function AppInner() {
         <Route path="/login" element={<Login />} />
       </Routes>
     </Layout>
+    </>
   )
 }
 

@@ -1,21 +1,10 @@
 import { BRANCHES } from './branches'
+import { BUSINESS_CONFIG, type ProductConfig } from '../config/business.config'
 
-export type Product = {
-  id: string
-  name: string
-  basePrice: number
-  isCustom?: boolean
-  isHidden?: boolean
-}
+export type Product = ProductConfig
 
-export const DEFAULT_PRODUCTS: Product[] = [
-  { id: '2.7kg', name: '2.7kg Superkalan', basePrice: 300 },
-  { id: '5kg', name: '5kg Half', basePrice: 450 },
-  { id: '11kg-roskas', name: '11kg (Rising Sun) De Roskas', basePrice: 800 },
-  { id: '11kg-salpak', name: '11kg (Shine) De Salpak', basePrice: 800 },
-  { id: '22kg', name: '22kg', basePrice: 1500 },
-  { id: '50kg', name: '50kg', basePrice: 3500 },
-]
+export const DEFAULT_PRODUCTS: Product[] = BUSINESS_CONFIG.defaultProducts
+
 
 export type BranchPrices = Record<string, number>
 

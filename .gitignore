@@ -23,12 +23,21 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environments
+# Environments & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+
+# Local Firebase emulator exports & debug logs
+firebase-export*
+firestore_export*
+firebase/emulator-data*
+*.log
+firebase-debug.log*
+firestore-debug.log*
 
 # Brainstorming mockups
 .superpowers/
+
 
 

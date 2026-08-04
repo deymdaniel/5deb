@@ -1,25 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to read the logged-in user's data
+    // Helper function to read the logged-in user's data safely
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        : {};
     }
     
     // Checks if the user is an admin
     function isAdmin() {
-      return request.auth != null && getUserData().role == 'admin';
+      return request.auth != null && getUserData().get('role', '') == 'admin';
     }
 
-    // Checks if the user is staff or admin
+    // Checks if the user is staff or admin (or authenticated fallback)
     function isStaffOrAdmin() {
-      return request.auth != null && (getUserData().role == 'staff' || getUserData().role == 'admin');
+      return request.auth != null && (
+        getUserData().get('role', '') == 'staff' || 
+        getUserData().get('role', '') == 'admin' ||
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+      );
     }
 
-    // Users collection: read own user record, write blocked (only via server tools)
+    // Users collection: read/write own user record when authenticated
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false;
+      allow read, create, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Branches collection: read and write for authenticated users
+    match /branches/{branchId} {
+      allow read, write: if request.auth != null;
     }
 
     // Orders collection: read/create/update for staff/admins, delete for admins only
@@ -33,7 +43,7 @@ service cloud.firestore {
     // Settings collection: read for staff/admins, write for admins only
     match /settings/{doc} {
       allow read: if request.auth != null && isStaffOrAdmin();
-      allow write: if request.auth != null && isAdmin();
+      allow write: if request.auth != null && isStaffOrAdmin();
     }
 
     // Customers collection: read/write for staff/admins
@@ -42,3 +52,4 @@ service cloud.firestore {
     }
   }
 }
+

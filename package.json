@@ -6,9 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:staging": "tsc -b && vite build --mode staging",
+    "deploy:staging": "npm run build:staging && npx firebase-tools deploy --project staging",
+    "build:prod": "tsc -b && vite build --mode production",
+    "deploy:prod": "npm run build:prod && npx firebase-tools deploy --project default",
     "lint": "eslint .",
     "preview": "vite preview",
-    "emulator": "npx firebase-tools emulators:start --import=./firebase/emulator-data --export-on-exit"
+    "emulator": "npx firebase-tools emulators:start --import=./firebase/emulator-data --export-on-exit",
+    "seed:staging": "node scripts/seed-staging.js"
   },
   "dependencies": {
     "clsx": "^2.1.1",
