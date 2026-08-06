@@ -64,6 +64,8 @@ export type CustomerReorderRecord = {
   tankStatuses: CustomerTankStatus[]
   maxOverdueDays: number
   overallStatus: 'overdue' | 'due_soon' | 'on_track' | 'dormant'
+  unpaidBalance: number
+  unpaidOrderCount: number
 }
 
 export default function Reports() {
@@ -80,7 +82,7 @@ export default function Reports() {
 
   // Filters state
   const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'due_soon' | 'on_track' | 'dormant'>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'due_soon' | 'on_track' | 'dormant' | 'unpaid_only'>('all')
   const [branchFilter, setBranchFilter] = useState<string>('all')
   const [tankFilter, setTankFilter] = useState<string>('all')
 
@@ -133,6 +135,8 @@ export default function Reports() {
       address: string
       branchId: string
       branchName: string
+      unpaidBalance: number
+      unpaidOrderCount: number
       orders: { date: Date; branchId: string; branchName: string; items: OrderRecord['items'] }[]
     }> = {}
 
@@ -148,8 +152,16 @@ export default function Reports() {
           address: o.customerAddress?.trim() || '',
           branchId: o.branchId,
           branchName: o.branchName,
+          unpaidBalance: 0,
+          unpaidOrderCount: 0,
           orders: []
         }
+      }
+
+      // Track open credit / unpaid order total
+      if (o.paymentType === 'credit') {
+        grouped[nameKey].unpaidBalance += (o.total || 0)
+        grouped[nameKey].unpaidOrderCount += 1
       }
 
       // Update phone/address if currently empty but present on newer order
@@ -286,7 +298,9 @@ export default function Reports() {
         primaryTankCategory,
         tankStatuses,
         maxOverdueDays,
-        overallStatus
+        overallStatus,
+        unpaidBalance: data.unpaidBalance,
+        unpaidOrderCount: data.unpaidOrderCount
       })
     })
 
@@ -307,7 +321,11 @@ export default function Reports() {
       if (branchFilter !== 'all' && rec.primaryBranchId !== branchFilter) return false
 
       // Status filter
-      if (statusFilter !== 'all' && rec.overallStatus !== statusFilter) return false
+      if (statusFilter === 'unpaid_only') {
+        if (rec.unpaidBalance <= 0) return false
+      } else if (statusFilter !== 'all' && rec.overallStatus !== statusFilter) {
+        return false
+      }
 
       // Tank Category filter
       if (tankFilter !== 'all') {
@@ -334,6 +352,7 @@ export default function Reports() {
     const dueSoonCount = customerRecords.filter(r => r.overallStatus === 'due_soon').length
     const onTrackCount = customerRecords.filter(r => r.overallStatus === 'on_track').length
     const dormantCount = customerRecords.filter(r => r.overallStatus === 'dormant').length
+    const unpaidCount = customerRecords.filter(r => r.unpaidBalance > 0).length
     const totalCount = customerRecords.length
 
     return {
@@ -341,13 +360,14 @@ export default function Reports() {
       dueSoonCount,
       onTrackCount,
       dormantCount,
+      unpaidCount,
       totalCount
     }
   }, [customerRecords])
 
   // CSV Export handler
   const handleExportCSV = () => {
-    const headers = ['Customer Name', 'Phone Number', 'Primary Branch', 'Primary Tank', 'Overall Status', 'Max Days Overdue', 'Tank Breakdowns']
+    const headers = ['Customer Name', 'Phone Number', 'Primary Branch', 'Primary Tank', 'Overall Status', 'Unpaid Balance', 'Max Days Overdue', 'Tank Breakdowns']
     const rows = filteredRecords.map(r => {
       const breakdownStr = r.tankStatuses.map(ts => `${ts.categoryLabel} (${ts.status.toUpperCase()}, ${ts.daysSinceLast}d ago)`).join('; ')
       return [
@@ -356,6 +376,7 @@ export default function Reports() {
         `"${r.primaryBranchName}"`,
         `"${TANK_BASELINES[r.primaryTankCategory].name}"`,
         `"${r.overallStatus.toUpperCase()}"`,
+        r.unpaidBalance,
         r.maxOverdueDays,
         `"${breakdownStr.replace(/"/g, '""')}"`
       ]
@@ -558,13 +579,14 @@ export default function Reports() {
               { key: 'due_soon', label: '🟡 Due Soon' },
               { key: 'on_track', label: '🟢 On Track' },
               { key: 'dormant', label: '⚪ Inactive' },
+              { key: 'unpaid_only', label: `⚠️ Unpaid (${kpis.unpaidCount})` },
             ].map(btn => (
               <button
                 key={btn.key}
                 onClick={() => setStatusFilter(btn.key as any)}
                 className={`px-3 py-1.5 text-xs font-extrabold rounded-lg transition-colors cursor-pointer ${
                   statusFilter === btn.key 
-                    ? 'bg-slate-900 text-white shadow-2xs' 
+                    ? btn.key === 'unpaid_only' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-900 text-white shadow-2xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }`}
               >
@@ -688,6 +710,17 @@ export default function Reports() {
                   )}
                 </div>
 
+                {/* Unpaid Balance Alert Banner */}
+                {rec.unpaidBalance > 0 && (
+                  <div className="bg-amber-50 border border-amber-200/90 p-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-amber-900">
+                    <span className="flex items-center gap-1.5 font-extrabold text-amber-800">
+                      <AlertTriangle size={14} className="text-amber-600 shrink-0" />
+                      Unpaid Credit ({rec.unpaidOrderCount} {rec.unpaidOrderCount === 1 ? 'order' : 'orders'})
+                    </span>
+                    <span className="font-black text-amber-950 text-sm">₱{rec.unpaidBalance.toLocaleString()}</span>
+                  </div>
+                )}
+
                 {/* Multi-Tank Cylinder Breakdowns */}
                 <div className="pt-2 border-t border-slate-100 space-y-2">
                   <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
@@ -746,7 +779,7 @@ export default function Reports() {
                   {filteredRecords.map(rec => (
                     <tr key={rec.customerKey} className="hover:bg-slate-50/60 transition-colors">
                       
-                      {/* Customer Name & Address */}
+                      {/* Customer Name, Address & Unpaid Credit Badge */}
                       <td className="py-3.5 px-4 align-top">
                         <div className="font-black text-slate-900 text-sm">{rec.customerName}</div>
                         {rec.address && (
@@ -759,14 +792,20 @@ export default function Reports() {
                         </div>
                       </td>
 
-                      {/* Phone Number */}
-                      <td className="py-3.5 px-4 align-top">
+                      {/* Phone Number & Unpaid Credit Badge */}
+                      <td className="py-3.5 px-4 align-top space-y-1">
                         {rec.phone ? (
                           <span className="font-extrabold text-slate-900 flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg w-fit">
                             <Phone size={13} className="text-blue-600" /> {rec.phone}
                           </span>
                         ) : (
-                          <span className="text-slate-400 font-normal italic">--</span>
+                          <span className="text-slate-400 font-normal italic block">--</span>
+                        )}
+
+                        {rec.unpaidBalance > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-100 text-amber-900 font-black text-[11px] rounded-md border border-amber-300">
+                            <AlertTriangle size={12} className="text-amber-700 shrink-0" /> ₱{rec.unpaidBalance.toLocaleString()} Unpaid
+                          </span>
                         )}
                       </td>
 
