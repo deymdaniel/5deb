@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, Users, PlusCircle, Settings, LogOut, History, RefreshCw, BarChart3 } from 'lucide-react'
+import { Home, Users, PlusCircle, Settings, LogOut, History, RefreshCw, BarChart3, Receipt } from 'lucide-react'
 import { useBranch } from '../context/BranchContext'
 import { useAuth } from '../context/AuthContext'
 import { BRANCHES } from '../lib/branches'
@@ -81,6 +81,7 @@ export default function Layout({ children }: LayoutProps) {
   ]
 
   const adminItems = [
+    { name: 'Expenses', path: '/expenses', icon: Receipt },
     { name: 'Reports', path: '/reports', icon: BarChart3 },
     { name: 'Prices', path: '/prices', icon: Settings },
   ]
@@ -89,7 +90,11 @@ export default function Layout({ children }: LayoutProps) {
     { name: 'Dashboard', path: '/dashboard', icon: Home },
     { name: 'Customers', path: '/customers', icon: Users },
     { name: 'History', path: '/history', icon: History },
-    ...(isAdmin ? [{ name: 'Prices', path: '/prices', icon: Settings }] : []),
+    ...(isAdmin ? [
+      { name: 'Reports', path: '/reports', icon: BarChart3 },
+      { name: 'Expenses', path: '/expenses', icon: Receipt },
+      { name: 'Prices', path: '/prices', icon: Settings },
+    ] : []),
   ]
 
   const isActive = (path: string) => location.pathname === path

@@ -9,10 +9,15 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 
 export const PERMISSIONS = {
-  staff: ['dashboard', 'order', 'customers', 'receipt', 'history', 'expenses'] as const,
+  staff: ['dashboard', 'order', 'customers', 'receipt', 'history'] as const,
   admin: ['dashboard', 'order', 'customers', 'receipt', 'history', 'expenses', 'hauling', 'prices', 'reports'] as const,
+}
+
+export const ROLE_PERMISSIONS: Record<string, UserRole[]> = {
+  expenses: ['admin'],
 }
 
 export const canAccess = (role: UserRole, page: string) => {
   return (PERMISSIONS[role] as readonly string[]).includes(page)
 }
+
