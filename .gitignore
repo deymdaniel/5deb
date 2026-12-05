@@ -36,10 +36,6 @@ firebase/emulator-data*
 firebase-debug.log*
 firestore-debug.log*
 
-# Agent files & internal skills
-.agent/
-.agents/
-
 
 
 

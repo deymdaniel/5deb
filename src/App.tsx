@@ -6,6 +6,7 @@ import { PricesProvider } from './context/PricesContext'
 import { CustomersProvider } from './context/CustomersContext'
 import { ExpensesProvider } from './context/ExpensesContext'
 import EnvironmentBanner from './components/EnvironmentBanner'
+import VersionUpdateBanner from './components/VersionUpdateBanner'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -22,6 +23,7 @@ function AppInner() {
   return (
     <>
       <EnvironmentBanner />
+      <VersionUpdateBanner />
       <Layout>
       <Routes>
         <Route path="/" element={<ProtectedRoute page="dashboard"><Dashboard /></ProtectedRoute>} />

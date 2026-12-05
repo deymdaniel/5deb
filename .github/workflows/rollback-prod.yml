@@ -1,0 +1,145 @@
+name: Rollback Production Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: 'Optional Firebase Hosting version ID to restore (leave blank to restore the previous release)'
+        required: false
+        type: string
+      reason:
+        description: 'Reason recorded in Firebase Hosting release history'
+        required: false
+        default: 'Emergency rollback from GitHub Actions'
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DEB_MARKETING }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting,https://www.googleapis.com/auth/cloud-platform
+
+      - name: Restore Firebase Hosting release
+        uses: actions/github-script@v7
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          TARGET_VERSION: ${{ inputs.target_version }}
+          REASON: ${{ inputs.reason }}
+          SITE_ID: deb-marketing
+        with:
+          script: |
+            const fs = require('node:fs')
+            const accessToken = process.env.ACCESS_TOKEN
+            const siteId = process.env.SITE_ID
+            const targetVersionInput = (process.env.TARGET_VERSION || '').trim()
+            const reason = (process.env.REASON || 'Emergency rollback from GitHub Actions').trim()
+
+            const headers = {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            }
+
+            const listUrl = `https://firebasehosting.googleapis.com/v1beta1/sites/${siteId}/releases?pageSize=10`
+            const listRes = await fetch(listUrl, { headers })
+            if (!listRes.ok) {
+              const errText = await listRes.text()
+              core.setFailed(`Failed to fetch releases (${listRes.status}): ${errText}`)
+              return
+            }
+
+            const listData = await listRes.json()
+            const releases = listData.releases || []
+            if (releases.length === 0) {
+              core.setFailed(`No releases found for site ${siteId}.`)
+              return
+            }
+
+            const extractVersionId = (name = '') => name.split('/').pop() || name
+
+            const summaryLines = [
+              '### Recent Firebase Hosting Releases',
+              '| # | Version ID | Type | Release Time | Message |',
+              '|---|---|---|---|---|',
+            ]
+            console.log('Latest releases:')
+            releases.slice(0, 5).forEach((r, idx) => {
+              const versionId = extractVersionId(r.version?.name || '')
+              const type = r.type || 'UNKNOWN'
+              const releaseTime = r.releaseTime || ''
+              const msg = (r.message || '').replace(/\|/g, '\\|')
+              console.log(`${idx + 1}. ${versionId} | ${type} | ${releaseTime} | ${msg}`)
+              summaryLines.push(`| ${idx + 1} | \`${versionId}\` | ${type} | ${releaseTime} | ${msg} |`)
+            })
+
+            let targetVersionName = ''
+            if (targetVersionInput) {
+              targetVersionName = targetVersionInput.startsWith('sites/')
+                ? targetVersionInput
+                : `sites/${siteId}/versions/${targetVersionInput}`
+            } else {
+              const currentRelease = releases[0]
+              if (currentRelease.type === 'ROLLBACK') {
+                const msg =
+                  'Current live release is already a ROLLBACK. To avoid ping-ponging back to the broken release, pass a specific `target_version` ID from the list above.'
+                if (process.env.GITHUB_STEP_SUMMARY) {
+                  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryLines.join('\n') + `\n\n> **Aborted:** ${msg}\n`)
+                }
+                core.setFailed(msg)
+                return
+              }
+
+              const previous = releases
+                .slice(1)
+                .find(
+                  (r) =>
+                    r.version?.name &&
+                    r.version.name !== currentRelease.version?.name &&
+                    r.version.status === 'FINALIZED'
+                )
+
+              if (!previous) {
+                core.setFailed('Could not find a previous FINALIZED release to roll back to.')
+                return
+              }
+              targetVersionName = previous.version.name
+            }
+
+            const createUrl = `https://firebasehosting.googleapis.com/v1beta1/sites/${siteId}/releases?versionName=${encodeURIComponent(targetVersionName)}`
+            const createRes = await fetch(createUrl, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                type: 'ROLLBACK',
+                message: reason,
+              }),
+            })
+
+            if (!createRes.ok) {
+              const errText = await createRes.text()
+              core.setFailed(`Failed to create rollback release (${createRes.status}): ${errText}`)
+              return
+            }
+
+            const restored = await createRes.json()
+            const restoredVersionId = extractVersionId(restored.version?.name || targetVersionName)
+
+            summaryLines.push(
+              '',
+              '### Rollback Complete',
+              `- **Restored Version:** \`${restoredVersionId}\``,
+              `- **Live URL:** https://${siteId}.web.app`,
+              `- **Reason:** ${reason}`,
+              '',
+              '> **Reminder:** Pushing to `main` auto-deploys to production. Run `git revert` on the bad commit (or fix it on a separate branch and test on Staging) before pushing to `main` again.'
+            )
+
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryLines.join('\n') + '\n')
+            }
+            console.log(`Successfully rolled back ${siteId} to version ${restoredVersionId}`)
